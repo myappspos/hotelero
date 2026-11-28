@@ -267,6 +267,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#1b6ca8;box-sh
 .fh-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;border-top:1px solid #e4eaf2;margin-top:8px;padding-top:8px;}
 .fh-note{font-size:11px;line-height:1.5;color:#52647a;margin:8px 0;}.fh-proof{font-size:11px;line-height:1.5;background:#eef4fa;padding:7px;border-radius:6px;margin-top:7px;}.fh-warning{background:#fff3d7;border:1px solid #e3c079;border-radius:8px;padding:10px;font-size:11px;line-height:1.5;margin-top:12px;}
 
+
+.rf215{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:#fff;padding:14px;border:1px solid #dce4ee;border-radius:10px;margin-bottom:12px}.rf215 label{font-size:12px;color:#55637a;flex:1;min-width:180px}.rf215 select{display:block;width:100%;padding:9px;margin-top:5px;border:1px solid #ced9e8;border-radius:7px;background:#fff;font:inherit}.rc215{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}.rc-btn215{border:1px solid #dce4ee;border-radius:18px;padding:8px 12px;font-size:12px;background:#fff;color:#506078}.rc-btn215.active{color:white;background:var(--rc-color);border-color:var(--rc-color)}.rc-btn215 span{padding:1px 6px;border-radius:8px;background:#ffffff33;margin-left:4px}.compact215{border:1px solid #dae4ee;border-radius:12px;overflow:hidden;background:#fff;margin-bottom:10px}.res-line215{display:grid;grid-template-columns:2fr 1.3fr 1.35fr 1.4fr;gap:14px;padding:17px;align-items:start;font-size:13px}.res-id215 strong{font-size:16px;display:block;overflow-wrap:anywhere}.res-meta215{font-family:monospace;color:#51647b;font-size:12px;margin-top:4px;overflow-wrap:anywhere}.res-line215 small{display:block;color:#6c7b8e;font-size:12px;margin-top:4px}.res-label215{display:block;color:#76859b;font-size:10px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}.res-rooms215{display:flex;gap:4px;flex-wrap:wrap}.res-room215{border:1px solid #cddced;background:#f1f6fc;color:#2d5b86;border-radius:5px;padding:3px 7px;font-size:12px;font-weight:700}.res-room215.ingresada{background:#eaf7ee;border-color:#b9dbc5;color:#27663e}.res-room215.cancelada{background:#f4f2f2;color:#817475;border-color:#dfd5d5}.res-alert215{padding:8px 17px;background:#fff8e8;color:#84621c;font-size:12px;border-top:1px solid #f0e0ba}.res-details215{border-top:1px solid #e5ecf3}.res-details215 summary{cursor:pointer;padding:10px 17px;color:#2e6294;font-size:12px;font-weight:700;background:#f8fafc}.res-detail-body215{padding:14px;background:#f6f8fb}.res-detail-body215>.res-card{margin:0!important}.up-banner215{position:sticky;top:var(--up-header215,60px);z-index:29;display:flex;align-items:center;gap:14px;background:#eaf3fe;color:#24486d;border-bottom:1px solid #c4d8ef;padding:13px 20px;box-shadow:0 3px 8px #14395b0a}.up-banner215[hidden]{display:none}.up-icon215{font-size:25px;font-weight:700;flex-shrink:0}.up-content215{flex:1;min-width:0}.up-content215 strong{font-size:15px;display:block}.up-content215 p{font-size:12px;margin:3px 0;line-height:1.5}.up-content215 small{font-size:10px;color:#627b94}.up-banner215 button{white-space:nowrap;font-size:12px;padding:10px 14px;flex-shrink:0}.up-banner215.waiting{background:#fff8e8;color:#866325;border-color:#e6d4a5}.up-banner215.mandatory{background:#fff0eb;color:#964b36;border-color:#e8beb3}.up-banner215.mandatory button{background:#a24d39}.tabs-wrap{top:calc(var(--up-header215,0px) + var(--up-height215,0px))}@media(max-width:750px){.res-line215{grid-template-columns:1fr 1fr;gap:14px}.res-id215{grid-column:1/-1}.up-banner215{align-items:flex-start;flex-wrap:wrap;padding:12px 14px;gap:9px}.up-content215{flex-basis:calc(100% - 38px)}.up-banner215 button{width:100%}.rf215{gap:10px}.rf215 label{min-width:100%}.res-line215>div:last-child{grid-column:1/-1}}
+
 </style>
 </head>
 <body>
@@ -361,7 +364,7 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.06 · 27/11/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.15 · 29/11/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
@@ -377,7 +380,7 @@ function verVersionModal(){
   h+='<div style="font-size:14px;line-height:1.9;color:#2a3a52">';
   h+='<div>Este equipo: <b>'+esc(APP_VERSION)+'</b></div>';
   h+='<div>Archivo cargado en este equipo: <b>'+esc(_f())+'</b></div>';
-  h+='<div style="font-size:12.5px;color:#8893a5;margin-top:6px">Si un compañero ve un número distinto, o le sale “desactualizado”, tiene que recargar con <b>Ctrl+F5</b> (o abrir en incógnito).</div>';
+  h+='<div style="font-size:12.5px;color:#8893a5;margin-top:6px">Si hay una nueva versión, utiliza el aviso de actualización y su botón. Primero termina los formularios y sincroniza los cambios.</div>';
   try{
     var _est=licEstado(LIC);
     var _mods=licModulos();
@@ -408,7 +411,7 @@ function verVersionModal(){
       if(!m || !m[1]){ box.innerHTML='No se pudo leer la versión publicada. Señal baja o sin internet.'; return; }
       const pub=m[1];
       if(pub===APP_VERSION){ box.innerHTML='<span style="color:#1d6b38;font-weight:700">✔ Ya tienes la última versión publicada</span>'; }
-      else { box.innerHTML='<span style="color:#b36b00;font-weight:700">⚠️ Hay una versión más nueva publicada: '+esc(pub)+'</span><br><span style="font-size:12.5px">Cierra la app y ábrela con Ctrl+F5 para actualizar.</span>'; }
+      else { box.innerHTML='<span style="color:#b36b00;font-weight:700">⚠️ Hay una versión más nueva publicada: '+esc(pub)+'</span><br><span style="font-size:12.5px">Usa el aviso de actualización para cargarla sin borrar datos.</span><br><button type="button" class="btn-primary" data-up-version215>Comprobar actualización</button>'; }
     }).catch(function(){ const box=document.getElementById('ver-net'); if(box) box.innerHTML='No se pudo revisar internet (sin señal). La versión de este equipo es la de arriba.'; });
   }catch(e){}
 }
@@ -418,7 +421,7 @@ try{ if(document.addEventListener) document.addEventListener('DOMContentLoaded',
 /* ====== VERSION DE LA APP ======
    Cada vez que se sube un index.html nuevo, se sube este numero y la fecha.
    Asi se sabe de un vistazo si un equipo esta con la version nueva o con una vieja. */
-const APP_VERSION = 'v2.14 · 29/11/2026';
+const APP_VERSION = 'v2.15 · 29/11/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -1960,7 +1963,7 @@ function notifItems(){
     let t=[];
     if(hoyList.length>0) t.push('Hoy esperas <b>'+hoyList.length+'</b> llegada'+(hoyList.length>1?'s':'')+' con reserva.');
     if(atrasadas.length>0) t.push('Hay <b>'+atrasadas.length+'</b> reserva'+(atrasadas.length>1?'s':'')+' de días anteriores sin ingresar.');
-    const chips=hoyList.map(r=>{ const nom=((r.nombre||'')+' '+(r.apellido||'')).trim()||'Huésped'; return '<span style="display:inline-block;background:#fff;border:1px solid #d8c48a;border-radius:999px;padding:3px 9px;margin:4px 5px 0 0;font-size:12px;color:#7a5b00"><b style="font-family:monospace">'+esc(r.loc)+'</b> · '+esc(nom)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):'')+'</span>'; }).join('');
+    const chips=hoyList.map(r=>{ const nom=resNombreVisible215(r); return '<span style="display:inline-block;background:#fff;border:1px solid #d8c48a;border-radius:999px;padding:3px 9px;margin:4px 5px 0 0;font-size:12px;color:#7a5b00"><b style="font-family:monospace">'+esc(r.loc)+'</b> · '+esc(nom)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):'')+'</span>'; }).join('');
     items.push({c:'warn',icon:'🛎️',titulo:'Reservas por atender',texto:t.join(' '),extra:chips,btn:'<button class="btn-primary" style="padding:6px 12px" onclick="recepView=\'reservas\';adminTab=\'reservas\';cerrarNotif();render()">Ver reservas</button>'});
   }
   // 3b) Lista de espera por sobreventa
@@ -2296,7 +2299,7 @@ function avisoLlegadasPendientes(){
   const hoyList=pend.filter(r=>String(r.fechaEntrada||'')===hoy);
   const atrasadas=pend.filter(r=>String(r.fechaEntrada||'') && String(r.fechaEntrada||'')<hoy);
   if(hoyList.length===0 && atrasadas.length===0) return '';
-  const resumen=hoyList.map(r=>{ const nom=((r.nombre||'')+' '+(r.apellido||'')).trim()||'Huésped'; return '<span style="display:inline-block;background:#fff;border:1px solid #d8c48a;border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:12.5px;color:#7a5b00"><b style="font-family:monospace">'+esc(r.loc)+'</b> · '+esc(nom)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):'')+'</span>'; }).join('');
+  const resumen=hoyList.map(r=>{ const nom=resNombreVisible215(r); return '<span style="display:inline-block;background:#fff;border:1px solid #d8c48a;border-radius:999px;padding:3px 10px;margin:3px 4px 0 0;font-size:12.5px;color:#7a5b00"><b style="font-family:monospace">'+esc(r.loc)+'</b> · '+esc(nom)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):'')+'</span>'; }).join('');
   let txt='';
   if(hoyList.length>0) txt+='🛎️ Hoy esperas <b>'+hoyList.length+'</b> llegada'+(hoyList.length>1?'s':'')+' con reserva.';
   if(atrasadas.length>0) txt+=(txt?' ':'')+'⏳ Hay <b>'+atrasadas.length+'</b> reserva'+(atrasadas.length>1?'s':'')+' de días anteriores sin ingresar.';
@@ -2361,7 +2364,7 @@ function renderTablero(){
   // 1) Llegadas
   h+=tabCard({color:'#2a4a73',icon:'🛎️',n:llegHoy.length,label:'Llegadas de hoy',
     sub: llegAtras.length>0 ? ('⚠️ '+llegAtras.length+' reserva(s) de días anteriores sin ingresar') : (llegHoy.length>0?'Reservas que entran hoy':'Sin llegadas con reserva para hoy'),
-    chips: llegHoy.slice(0,6).map(r=>{ const n=((r.nombre||'')+' '+(r.apellido||'')).trim()||'Huésped'; return chip(esc(n)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):''),'#2a4a73'); }).join(''),
+    chips: llegHoy.slice(0,6).map(r=>{ const n=resNombreVisible215(r); return chip(esc(n)+(r.tipoPreferido?(' · '+esc(r.tipoPreferido)):''),'#2a4a73'); }).join(''),
     btn: (llegHoy.length>0||llegAtras.length>0)?irBtn('reservas','Ver reservas','btn-primary'):'' });
   // 2) Salidas
   h+=tabCard({color:'#b36b00',icon:'🚪',n:salHoy.length,label:'Salidas de hoy',
@@ -2984,7 +2987,7 @@ function enviarLocalizador(loc){
 let resBuscar='';
 /* [RESERVAS-SEPARADAS] Se ve igual que CXC / Cobrar: primero "Por llegar",
    despues "Ya ingresaron" y al final las cerradas. */
-let resFiltroEstado='';
+let resFiltroEstado='activas';
 
 /* [RESERVAS-B v1.78] Intervalos [entrada,salida): permite salida el mismo día.
    El estado físico del cuarto nunca se cambia por un apartado. */
@@ -3002,13 +3005,13 @@ function resValidarUso(num,entrada,salida,excluir){
   if(!entrada||!salida||salida<=entrada){ alert('Revisa las fechas: la salida debe ser después de la entrada.'); return false; }
   var r=resChoqueHab(num,entrada,salida,excluir);
   if(!r) return true;
-  alert('No se puede ocupar o extender la Hab. '+num+'.\n\nEstá protegida para '+r.loc+' · '+((r.nombre||'')+' '+(r.apellido||'')).trim()+'\nLlegada: '+fmtFechaCorta(r.fechaEntrada)+' · Salida: '+fmtFechaCorta(r.fechaSalida)+'\n\nLa otra estadía puede salir el mismo día de llegada de la reserva, pero no después. Si el reservado no llegó, debes resolver la reserva: no se libera sola.');
+  alert('No se puede ocupar o extender la Hab. '+num+'.\n\nEstá protegida para '+r.loc+' · '+resNombreVisible215(r)+'\nLlegada: '+fmtFechaCorta(r.fechaEntrada)+' · Salida: '+fmtFechaCorta(r.fechaSalida)+'\n\nLa otra estadía puede salir el mismo día de llegada de la reserva, pero no después. Si el reservado no llegó, debes resolver la reserva: no se libera sola.');
   return false;
 }
 function resPendHab(num,soloApartado){ return reservas().filter(function(r){return r.estado==='pendiente'&&(!soloApartado||resEnApartado(r))&&resPendientes207(r).some(function(x){return String(x.hab)===String(num);});}).sort(function(a,b){return String(a.fechaEntrada).localeCompare(String(b.fechaEntrada));}); }
 function resAvisoHab(num){
   var arr=resPendHab(num,false); if(!arr.length) return '';
-  return '<div style="background:#fff8e1;color:#795800;border:1px solid #e7c46a;border-radius:9px;padding:10px;margin:10px 0;font-size:13px">'+arr.map(function(r){return '🔒 '+(resEnApartado(r)?'<b>Apartada por reserva</b>':'<b>Reserva futura</b>')+' · '+esc(r.loc)+' · '+esc(((r.nombre||'')+' '+(r.apellido||'')).trim())+' · llega '+esc(fmtFechaCorta(r.fechaEntrada));}).join('<br>')+'<br>Puede venderse hasta esa fecha inclusive para la salida. Hay que desocupar y limpiar antes del nuevo check-in.<div id="res-uso-aviso" role="status"></div></div>';
+  return '<div style="background:#fff8e1;color:#795800;border:1px solid #e7c46a;border-radius:9px;padding:10px;margin:10px 0;font-size:13px">'+arr.map(function(r){return '🔒 '+(resEnApartado(r)?'<b>Apartada por reserva</b>':'<b>Reserva futura</b>')+' · '+esc(r.loc)+' · '+esc(resNombreVisible215(r))+' · llega '+esc(fmtFechaCorta(r.fechaEntrada));}).join('<br>')+'<br>Puede venderse hasta esa fecha inclusive para la salida. Hay que desocupar y limpiar antes del nuevo check-in.<div id="res-uso-aviso" role="status"></div></div>';
 }
 function resTextoCard(r){
   if(r.estado!=='pendiente') return '';
@@ -3029,7 +3032,7 @@ function resResumenApartados(){
   list.forEach(function(r){resPendientes207(r).forEach(function(x){if(x.hab) nums[String(x.hab)]=1;});});
   var pendientes=list.filter(function(r){return resPendientes207(r).some(function(x){return !x.hab;});}).length;
   if(!list.length)return '';
-  return '<div style="background:#fff8e1;border:1px solid #e7c46a;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;line-height:1.7"><b>🔒 '+Object.keys(nums).length+' habitaciones apartadas por reserva</b>'+(pendientes?' · ⚠️ '+pendientes+' reserva(s) sin asignación completa':'')+'<br>'+list.map(function(r){return esc(r.loc)+' · '+esc(((r.nombre||'')+' '+(r.apellido||'')).trim())+' · llega '+esc(fmtFechaCorta(r.fechaEntrada))+' · Hab. '+esc(resPendientes207(r).map(function(x){return x.hab||'sin asignar';}).join(', '));}).join('<br>')+'<br>Si están ocupadas o no están listas, Recepción y Supervisión deben resolverlo. No se expulsa a nadie ni se libera automáticamente un no show.<br><button type="button" class="btn-primary" data-res-ver>Ver reservas</button></div>';
+  return '<div style="background:#fff8e1;border:1px solid #e7c46a;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;line-height:1.7"><b>🔒 '+Object.keys(nums).length+' habitaciones apartadas por reserva</b>'+(pendientes?' · ⚠️ '+pendientes+' reserva(s) sin asignación completa':'')+'<details style="margin:7px 0"><summary style="cursor:pointer;font-weight:700">Ver qué reservas apartan habitaciones</summary>'+list.map(function(r){return esc(r.loc)+' · '+esc(resNombreVisible215(r))+' · llega '+esc(fmtFechaCorta(r.fechaEntrada))+' · Hab. '+esc(resPendientes207(r).map(function(x){return x.hab||'sin asignar';}).join(', '));}).join('<br>')+'</details>Si están ocupadas o no están listas, Recepción y Supervisión deben resolverlo. No se expulsa a nadie ni se libera automáticamente un no show.<br><button type="button" class="btn-primary" data-res-ver>Ver reservas</button></div>';
 }
 function resLiberarApartado(loc){
   if(session().rol!=='supervisor'||!puede('liberarApartadoReserva')){alert('Solo Supervisión con permiso del Master puede retirar un apartado.');return;}
@@ -3297,7 +3300,7 @@ function renderReservas(){
   h+='<div class="section-title" style="margin:0;font-size:16px">📅 Reservas</div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-ghost" style="padding:9px 14px" onclick="resumenCanalModal()">📊 Resumen por canal</button><button class="btn-primary" style="padding:9px 16px" onclick="nuevaReservaModal()">➕ Nueva reserva</button></div></div>';
   h+='<p style="margin:0 0 14px;color:#55637a;line-height:1.6;font-size:13.5px">Cuando un huésped reserva por teléfono o por la web se crea un <b>número localizador</b> (ej. <b>LR-ABCDE</b>). Al llegar, busçalo aquí y haz el check-in en un clic.</p>';
-  h+='<input id="res-buscar" value="'+escA(resBuscar)+'" oninput="resBuscar=this.value;filtrarReservas()" placeholder="🔍 Buscar por localizador, nombre, cédula o teléfono..." style="width:100%;padding:12px 14px;border:1.5px solid #d7deea;border-radius:10px;font-size:15px;box-sizing:border-box">';
+  h+='<input id="res-buscar" value="'+escA(resBuscar)+'" oninput="resBuscar=this.value;filtrarReservas()" placeholder="🔍 Buscar empresa, localizador, huésped, documento o habitación..." style="width:100%;padding:12px 14px;border:1.5px solid #d7deea;border-radius:10px;font-size:15px;box-sizing:border-box">';
   h+='</div>';
   h+=resResumenApartados();
   h+='<div id="res-espera">'+esperaSeccionHTML()+'</div>';
@@ -3425,7 +3428,7 @@ function reservaRows(q){
     const strip=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const words=q.split(/\s+/).filter(Boolean);
     list=list.filter(r=>{
-      const campos=strip([r.loc,r.nombre,r.apellido,r.telefono,r.empresaRef].join(' '));
+      const campos=strip([r.loc,r.nombre,r.apellido,r.telefono,r.correo,r.empresaRef,resEmpresa215(r),resHabsDe(r).map(function(x,i){var e=resIngreso207(r,i);return e?e.num:x.hab;}).join(' ')].join(' '));
       const docN=normDoc(r.docNum);
       return words.every(w=>campos.includes(strip(w)) || (normDoc(w) && docN.includes(normDoc(w))));
     });
@@ -3434,8 +3437,9 @@ function reservaRows(q){
   list.sort((a,b)=>{ const d=(orden[a.estado]||0)-(orden[b.estado]||0); if(d) return d; return String(a.fechaEntrada||'').localeCompare(String(b.fechaEntrada||'')); });
   if(list.length===0) return '<div class="empty-guia"><span class="ico">🛎️</span><div class="t">'+(q?'Sin resultados':'Aún no hay reservas')+'</div><div class="s">'+(q?'No encontramos reservas con esa búsqueda. Prueba con otra palabra o número de localizador.':'Las reservas sirven para apartar una habitación antes de que llegue el huésped. Créala aquí y el día de entrada aparece como llegada pendiente.')+'</div>'+(q?'':'<button class="btn-primary" style="padding:8px 16px" onclick="nuevaReservaModal()">+ Nueva reserva</button>')+'</div>';
   /* [RESERVAS-SEPARADAS] Se separan por grupo: por llegar / ya ingresaron / cerradas */
-  if(resFiltroEstado){ list=list.filter(function(r){ var g=(r.estado==='pendiente'?'pendiente':(r.estado==='ingresada'?'ingresada':'cerrada')); return g===resFiltroEstado; }); }
-  if(list.length===0) return '<div id="res-vacio" class="empty-guia"><span class="ico">🔎</span><div class="t">Sin reservas en esta parte</div><div class="s">No hay reservas en la parte que elegiste. Toca “ver todas” para ver la lista completa.</div></div>';
+  list=list.filter(resFiltro215);
+  if(resFiltroEstado){ list=list.filter(function(r){ if(resFiltroEstado==='activas')return r.estado==='pendiente'||r.estado==='ingresada';if(resFiltroEstado==='parcial')return r.estado==='pendiente'&&resIngresos207(r).length>0;var g=(r.estado==='pendiente'?'pendiente':(r.estado==='ingresada'?'ingresada':'cerrada')); return g===resFiltroEstado; }); }
+  if(list.length===0) return '<div id="res-vacio" class="empty-guia"><span class="ico">🔎</span><div class="t">Sin reservas en esta parte</div><div class="s">No hay reservas en la parte que elegiste. Usa “Todas” o restablece los filtros para ver la lista completa.</div></div>';
   var _gPend=[],_gIng=[],_gCer=[];
   var _nCancel=0;
   list.forEach(function(r){
@@ -4393,9 +4397,9 @@ function noShowAvisoHTML(){
   if(!l.length) return '';
   let h='<div style="background:#fff4e5;border:1.5px solid #f0c070;border-radius:12px;padding:14px 16px;margin-bottom:16px">';
   h+='<div style="font-weight:800;color:#a34a00;font-size:14px">🚫 '+l.length+' reserva'+(l.length>1?'s':'')+' que no llegó</div>';
-  h+='<div style="font-size:12.5px;color:#8a5200;margin:3px 0 10px">Pasó el día de entrada y nadie hizo el check-in. Márcala como <b>No show</b> para cerrarla y dejar la habitación libre.</div>';
+  h+='<div style="font-size:12.5px;color:#8a5200;margin:3px 0 10px">Pasó la fecha de llegada. Verifica con el cliente antes de marcar <b>No show</b>. No se libera automáticamente ni se cambia el estado físico de la habitación.</div>';
   l.slice(0,8).forEach(function(r){
-    const nom=(((r.nombre||'')+' '+(r.apellido||'')).trim())||r.nombre||'Huésped';
+    const nom=resNombreVisible215(r);
     const ant=resAnticipoUsd(r);
     h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #f3d9a8;border-radius:9px;padding:8px 11px;margin-bottom:6px;font-size:13px">';
     h+='<div><b style="font-family:monospace;color:var(--azul)">'+esc(r.loc)+'</b> · '+esc(nom)+' <span style="color:#8893a5">· entrada '+fmtFechaCorta(r.fechaEntrada)+'</span>'+(ant>0.009?(' <span style="color:#1d6b38">· anticipo '+fmtUSD(ant)+'</span>'):'')+'</div>';
@@ -4413,7 +4417,7 @@ function noShowAdminHTML(){
   h+='<div style="font-weight:800;color:#8a5a00;font-size:14px">💵 Anticipos de reservas No show por revisar ('+l.length+')</div>';
   h+='<div style="font-size:12.5px;color:#7a5b00;margin:3px 0 10px">Estos clientes reservaron, pagaron un anticipo y no llegaron. Decide qué se hace con ese dinero (se queda el hotel como penalidad o se devuelve).</div>';
   l.forEach(function(r){
-    const nom=(((r.nombre||'')+' '+(r.apellido||'')).trim())||r.nombre||'Huésped';
+    const nom=resNombreVisible215(r);
     const ant=resAnticipoUsd(r);
     h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #f3e3b8;border-radius:9px;padding:8px 11px;margin-bottom:6px;font-size:13px">';
     h+='<div><b style="font-family:monospace;color:var(--azul)">'+esc(r.loc)+'</b> · '+esc(nom)+' <span style="color:#8893a5">· entrada '+fmtFechaCorta(r.fechaEntrada)+' · marcada por '+esc(r.noShowPor||'—')+'</span><br><b style="color:#1d6b38">Anticipo: '+fmtUSD(ant)+'</b> <span style="color:#8893a5">('+fmtBs(precioBs(ant))+')</span></div>';
@@ -4550,7 +4554,7 @@ function cobrarAnticipoModal(loc){
   if(guardTurno()) return;
   const r=reservas().find(x=>x.loc===loc); if(!r){ alert('No se encontró la reserva.'); return; }
   if(r.cortesiaReserva){alert('Esta reserva tiene cortesía de hospedaje. Los anticipos previos se conservan. Cobra las comidas y consumos al ingreso o desde su cuenta, no como anticipo de hospedaje.');return;}
-  const nom=((r.nombre||'')+' '+(r.apellido||'')).trim()||r.nombre||'Huésped';
+  const nom=resNombreVisible215(r);
   const yaAnt=resAnticipoUsd(r);
   let b='<button class="close" onclick="cerrarModal()">×</button>';
   b+='<h2>💵 Cobrar anticipo · '+esc(r.loc)+'</h2>';
@@ -18871,6 +18875,125 @@ function fhTrazaDevolucion213(a,p){
  return sum>0.009&&Math.abs(original-current-sum)<.009?{original:original,devuelto:sum}:null;
 }
 
+
+/* v2.15 · Presentación de reservas; no migra ni modifica registros. */
+function resNombreVisible215(r){
+ var persona=((r.nombre||'')+' '+(r.apellido||'')).trim(),emp=empresaPorRef(r.empresaRef),empresa=emp?(emp.nombre||emp.codigo||r.empresaRef):(r.empresaRef||'Empresa sin referencia');
+ return r.tipoReserva==='empresa'?empresa:(persona||'(sin nombre)');
+}
+function resEmpresa215(r){var e=empresaPorRef(r.empresaRef);return e?(e.nombre||e.codigo||r.empresaRef):(r.empresaRef||'');}
+var resFiltroFecha215='',resFiltroTipo215='';
+function resFiltro215(r){
+ var hoy=hoyISO(),fecha=String(r.fechaEntrada||''),manana=sumarDiasISO(hoy,1);
+ if(resFiltroFecha215==='hoy'&&fecha!==hoy)return false;
+ if(resFiltroFecha215==='manana'&&fecha!==manana)return false;
+ if(resFiltroFecha215==='proximas'&&(!fecha||fecha<=manana))return false;
+ if(resFiltroFecha215==='vencida'&&(!fecha||fecha>=hoy||r.estado!=='pendiente'))return false;
+ if(resFiltroTipo215==='empresa'&&r.tipoReserva!=='empresa')return false;
+ if(resFiltroTipo215==='persona'&&r.tipoReserva==='empresa')return false;
+ return true;
+}
+function resFiltrosHTML215(){
+ return '<div class="rf215"><label>Fecha de llegada<select data-res-fecha215><option value="">Cualquier fecha</option>'+[['hoy','Hoy'],['manana','Mañana'],['proximas','Después de mañana'],['vencida','Llegadas vencidas, sin resolver']].map(function(x){return '<option value="'+x[0]+'"'+(resFiltroFecha215===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>Tipo de reserva<select data-res-tipo215><option value="">Personas y empresas</option>'+[['persona','Personas (incluye vinculadas a empresa)'],['empresa','Empresas']].map(function(x){return '<option value="'+x[0]+'"'+(resFiltroTipo215===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><button type="button" class="btn-ghost" data-res-reset215>Restablecer filtros</button></div>';
+}
+resCuentaPorEstado=function(){var c={pendiente:0,ingresada:0,cerrada:0,parcial:0};reservas().filter(resFiltro215).forEach(function(r){var e=String(r.estado||'').toLowerCase();if(e==='pendiente'){c.pendiente++;if(resIngresos207(r).length)c.parcial++;}else if(e==='ingresada')c.ingresada++;else c.cerrada++;});return c;};
+resChipsHTML=function(){var c=resCuentaPorEstado(),h='<div class="rc215">';[['activas','Activas',c.pendiente+c.ingresada,'#44526a'],['pendiente','🛎️ Por llegar',c.pendiente,'#1b6ca8'],['parcial','Llegadas parciales',c.parcial,'#946816'],['ingresada','✅ Ya ingresaron',c.ingresada,'#1d6b38'],['cerrada','Histórico · canceladas / no show',c.cerrada,'#737f90'],['','Todas',c.pendiente+c.ingresada+c.cerrada,'#44526a']].forEach(function(x){h+='<button type="button" class="rc-btn215'+(resFiltroEstado===x[0]?' active':'')+'" data-res-estado215="'+x[0]+'" aria-pressed="'+(resFiltroEstado===x[0]?'true':'false')+'" style="--rc-color:'+x[3]+'">'+x[1]+' <span>'+x[2]+'</span></button>';});return h+'</div>';};
+var resCardDetalle215=resCardHTML;
+resCardHTML=function(r){
+ var hs=resHabsDe(r),n=hs.length,can=hs.filter(function(x,i){return resCancelada207(r,i);}).length,ing=resIngresos207(r).length||(r.estado==='ingresada'&&!can?n:0),pend=r.estado==='pendiente'?Math.max(0,n-ing-can):0,empresa=resEmpresa215(r),persona=((r.nombre||'')+' '+(r.apellido||'')).trim(),noches=diffNoches(r.fechaEntrada,r.fechaSalida);
+ var h='<article class="res-card compact215" data-res-loc215="'+escA(r.loc)+'"><div class="res-line215"><div class="res-id215"><strong>'+esc(resNombreVisible215(r))+'</strong><div class="res-meta215">'+esc(r.loc)+(r.empresaRef?' · '+esc(r.empresaRef):'')+'</div>';
+ if(r.tipoReserva==='empresa'&&persona)h+='<small>Contacto / huésped: '+esc(persona)+'</small>';
+ if(r.tipoReserva!=='empresa'&&empresa)h+='<small>🏢 '+esc(empresa)+'</small>';
+ h+='<small>'+esc(resCanalEtiqueta(r.canal))+(r.enEspera?' · En lista de espera':'')+'</small></div><div><span class="res-label215">Estadía</span><b>'+esc(fmtFechaCorta(r.fechaEntrada))+' → '+esc(fmtFechaCorta(r.fechaSalida))+'</b><small>'+esc(String(noches))+' noche'+(noches===1?'':'s')+'</small></div><div><span class="res-label215">Habitaciones</span><div class="res-rooms215">';
+ hs.forEach(function(x,i){var e=resIngreso207(r,i),c=resCancelada207(r,i)||r.estado==='cancelada'||r.estado==='noshow',num=e?e.num:(c?(x.canceladaHab207||x.hab):x.hab);h+='<span class="res-room215 '+(c?'cancelada':(e||r.estado==='ingresada'?'ingresada':'pendiente'))+'" title="'+(c?'Llegada cancelada':(e||r.estado==='ingresada'?'Ingresada':'Pendiente; verificar si está lista'))+'">'+esc(num?String(num):'Sin asignar')+(c?' ×':(e||r.estado==='ingresada'?' ✓':''))+'</span>';});
+ h+='</div></div><div><span class="res-label215">Llegadas</span>'+resEstadoBadge(r.estado)+'<small><b>'+ing+' de '+n+' ingresadas</b></small><small>'+(pend?pend+' pendientes':'Sin llegadas pendientes')+(can?' · '+can+' canceladas':'')+'</small></div></div>';
+ if(r.estado==='pendiente'){var faltan=resPendientes207(r).filter(function(x){return !x.hab;}).length,alertas=[];if(faltan)alertas.push('Falta asignar '+faltan+' habitación(es)');if(r.fechaEntrada&&r.fechaEntrada<hoyISO())alertas.push('Fecha de llegada vencida: resolver, no se libera automáticamente');if(resEnApartado(r))resPendientes207(r).forEach(function(x){var rm=x.hab?findRoom(Number(x.hab)):null;if(rm&&rm.estado!=='libre')alertas.push('Hab. '+x.hab+(rm.estado==='ocupada'?' ocupada':' no está lista'));});if(alertas.length)h+='<div class="res-alert215">⚠️ '+esc(alertas.join(' · '))+'</div>';}
+ var detalle=resCardDetalle215(r);if(session()&&esMaster(session().rol)){var box=document.createElement('div');box.innerHTML=detalle;box.querySelectorAll('button').forEach(function(b){b.remove();});detalle=box.innerHTML;}
+ return h+'<details class="res-details215" data-res-details215="'+escA(r.loc)+'"><summary>Ver detalle y acciones</summary><div class="res-detail-body215">'+detalle+'</div></details></article>';
+};
+/* Conservar desplegables al repintar después de sincronizar. */
+var resAbiertas215=new Set();
+document.addEventListener('toggle',function(ev){var d=ev.target;if(d&&d.matches&&d.matches('[data-res-details215]')){if(!d.isConnected)return;if(d.open)resAbiertas215.add(d.dataset.resDetails215);else resAbiertas215.delete(d.dataset.resDetails215);}},true);
+var resRender215=renderReservas;
+renderReservas=function(){var html=resRender215();html=html.replace('<div id="res-chips">',resFiltrosHTML215()+'<div id="res-chips">');if(session()&&esMaster(session().rol)){var box=document.createElement('div');box.innerHTML=html;box.querySelectorAll('button').forEach(function(b){if((b.getAttribute('onclick')||'').indexOf('nuevaReservaModal')>=0)b.remove();});html=box.innerHTML;}return html;};
+var resFiltrar215=filtrarReservas;
+filtrarReservas=function(){resFiltrar215();resRestaurar215();};
+function resRestaurar215(){document.querySelectorAll('[data-res-details215]').forEach(function(d){if(resAbiertas215.has(d.dataset.resDetails215))d.open=true;});}
+var resRenderApp215=render;
+render=function(){var out=resRenderApp215.apply(this,arguments);resRestaurar215();return out;};
+document.addEventListener('change',function(ev){if(ev.target.matches('[data-res-fecha215]')){resFiltroFecha215=ev.target.value;filtrarReservas();}if(ev.target.matches('[data-res-tipo215]')){resFiltroTipo215=ev.target.value;filtrarReservas();}});
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-res-estado215],[data-res-reset215]');if(!b)return;if(b.hasAttribute('data-res-estado215')){resFiltroEstado=b.dataset.resEstado215;filtrarReservas();}else{resFiltroEstado='activas';resFiltroFecha215='';resFiltroTipo215='';resBuscar='';render();}});
+
+/* v2.15 · Actualizaciones verificadas en el mismo sitio, sin limpiar almacenamiento. */
+var UP215={release:null,checking:false,busy:false,locked:false,notice:'',last:0,dirty:new Map(),timer:null,navigate:function(url){location.assign(url);}};
+function upVersion215(v){var m=String(v||'').match(/^v(\d+)\.(\d+)(?:\.(\d+))?(?:\s|$)/);return m?[+m[1],+m[2],+(m[3]||0)]:null;}
+function upMayor215(a,b){a=upVersion215(a);b=upVersion215(b);if(!a||!b)return false;for(var i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i];}return false;}
+function upBase215(){return new URL('./',location.href);}
+function upUrl215(name){var u=new URL(name,upBase215());u.searchParams.set('_release_check',Date.now());return u;}
+async function upFetch215(url){var ctrl=new AbortController(),t=setTimeout(function(){ctrl.abort();},10000);try{var r=await fetch(String(url),{cache:'no-store',credentials:'same-origin',signal:ctrl.signal});if(!r.ok)throw Error('No se pudo consultar la publicación.');return r;}finally{clearTimeout(t);}}
+function upModal215(){var m=document.getElementById('modal-bg');return !!(m&&m.style.display!=='none'&&m.style.display!==''&&getComputedStyle(m).display!=='none');}
+function upForm215(){var activo=document.activeElement;if(activo&&activo.matches('input,textarea,select')&&!upIgnorar215(activo))return true;for(var pair of UP215.dirty){var el=pair[0];if(!el.isConnected){UP215.dirty.delete(el);continue;}if(upValor215(el)!==pair[1])return true;}return false;}
+function upIgnorar215(el){return !!(el.matches('[data-res-fecha215],[data-res-tipo215],#res-buscar')||el.closest('#up-banner215')||/buscar|filtro|search/i.test(el.id||''));}
+function upValor215(el){return el.type==='checkbox'||el.type==='radio'?String(el.checked):el.value;}
+document.addEventListener('focusin',function(e){if(e.target.matches('input,textarea,select')&&!upIgnorar215(e.target)&&!UP215.dirty.has(e.target))UP215.dirty.set(e.target,upValor215(e.target));});
+document.addEventListener('input',function(e){if(e.target.matches('input,textarea,select')&&!upIgnorar215(e.target)&&!UP215.dirty.has(e.target))UP215.dirty.set(e.target,'__cambio_no_guardado__');upPintar215();});
+function upPendientes215(){return _pendGet().filter(function(k){return k!=='presencia'&&SYNC_KEYS.includes(k);});}
+function upOperacion215(){return !!(upModal215()||upForm215()||(typeof PF_BATCH!=='undefined'&&PF_BATCH)||(typeof PF_ACTION!=='undefined'&&PF_ACTION)||window._pagoOkFn);}
+function upBloqueo215(){if(UP215.locked&&UP215.release&&UP215.release.obligatoria)return true;if(!UP215.release||!UP215.release.obligatoria||upOperacion215()||upPendientes215().length||CLOUD._flushing||UP215.busy)return false;UP215.locked=true;return true;}
+function upHuella215(){return JSON.stringify(SYNC_KEYS.filter(function(k){return k!=='presencia';}).map(function(k){return [k,lsGet(k)];}));}
+function upBanner215(){var b=document.getElementById('up-banner215');if(!b){b=document.createElement('section');b.id='up-banner215';b.setAttribute('role','status');b.setAttribute('aria-live','polite');var top=document.querySelector('#view-app .topbar');if(top)top.insertAdjacentElement('afterend',b);else document.body.prepend(b);}return b;}
+function upPintar215(){
+ var b=upBanner215(),r=UP215.release;if(!r&&!UP215.notice){b.hidden=true;document.documentElement.style.setProperty('--up-height215','0px');return;}b.hidden=false;
+ var top=document.querySelector('#view-app .topbar');if(top)document.documentElement.style.setProperty('--up-header215',top.getBoundingClientRect().height+'px');
+ var pending=upPendientes215().length,bloqueo=upBloqueo215(),espera=pending||upOperacion215(),color=pending?'waiting':(bloqueo?'mandatory':'');
+ var titulo=r?(bloqueo?'Debes actualizar para iniciar nuevas operaciones':'Nueva versión disponible: '+r.version):'Estado de actualización';
+ var texto=UP215.notice||(pending?'Hay cambios pendientes de subir. Mantén este equipo conectado; no borres los datos del navegador.':(upOperacion215()?'Termina y guarda el formulario o la operación abierta antes de actualizar.':(bloqueo?'Una corrección importante requiere la versión nueva. Tus datos locales se conservarán.':'Actualiza para usar las últimas mejoras y correcciones.')));
+ b.className='up-banner215 '+color;b.innerHTML='<div class="up-icon215" aria-hidden="true">'+(pending?'⋯':(bloqueo?'!':'↻'))+'</div><div class="up-content215"><strong>'+esc(titulo)+'</strong><p>'+esc(texto)+'</p><small>Versión actual: '+esc(APP_VERSION)+(r?' · Publicada: '+esc(r.version):'')+'</small></div>'+(r?'<button type="button" class="btn-primary" data-up-update215 '+(UP215.busy?'disabled':'')+'>'+(UP215.busy?'Comprobando…':(pending?'Sincronizar y actualizar':'Actualizar a '+esc(r.version)))+'</button>':'');document.documentElement.style.setProperty('--up-height215',b.getBoundingClientRect().height+'px');
+}
+window.addEventListener('resize',function(){upPintar215();});
+async function upRevisar215(force){
+ if(UP215.checking||UP215.busy||(!force&&Date.now()-UP215.last<55000)||!/^https?:$/.test(location.protocol))return;UP215.checking=true;UP215.last=Date.now();
+ try{var m;try{m=await(await upFetch215(upUrl215('version.json'))).json();if(!m||!upVersion215(m.version)||typeof m.obligatoria!=='boolean')throw Error('Manifiesto inválido');}catch(_){var txt=await(await upFetch215(upUrl215('index.html'))).text(),hit=txt.match(/const APP_VERSION\s*=\s*'([^']+)'/);if(!hit)throw Error('No se pudo leer la versión');m={version:hit[1],obligatoria:false};}
+  if(upMayor215(m.version,APP_VERSION)){UP215.release={version:m.version,obligatoria:m.obligatoria,sha256:/^[a-f0-9]{64}$/i.test(m.sha256||'')?m.sha256:null};UP215.notice='';}
+  else if(upVersion215(m.version)&&!upMayor215(APP_VERSION,m.version)){UP215.release=null;UP215.locked=false;}
+  var intento;try{intento=JSON.parse(sessionStorage.getItem('app_update215')||'null');}catch(_){}
+  if(intento){sessionStorage.removeItem('app_update215');if(!upMayor215(intento.version,APP_VERSION))UP215.notice='✓ Actualizado a '+APP_VERSION+'. Puedes continuar.';else{UP215.notice='Todavía se cargó la versión anterior. No se borraron datos. Pulsa actualizar para reintentar.';if(!UP215.release)UP215.release={version:intento.version,obligatoria:false};}}
+ }catch(e){if(force)UP215.notice='No se pudo comprobar la nueva versión. Revisa la conexión y vuelve a intentarlo.';}finally{UP215.checking=false;upPintar215();}
+}
+async function upActualizar215(){
+ if(UP215.busy)return;
+ if(upOperacion215()){UP215.notice='Termina y guarda la operación o formulario abierto. Después pulsa actualizar; no se recargó la app.';upPintar215();return;}
+ if(!UP215.release){await upRevisar215(true);if(!UP215.release)return;}
+ if(navigator.onLine===false){UP215.notice='Sin conexión. Tus datos siguen en este equipo; vuelve a conectar para actualizar.';upPintar215();return;}
+ UP215.busy=true;UP215.notice='Verificando la publicación y protegiendo tus cambios…';upPintar215();
+ try{
+  if(upPendientes215().length){if(!CLOUD.enabled||!CLOUD.ready)throw Error('La nube aún no está lista para subir tus cambios. No se recargó la app.');await Promise.race([CLOUD.flushQueue(),new Promise(function(_,reject){setTimeout(function(){reject(Error('La sincronización no terminó. No se recargó la app.'));},12000);})]);}
+  if(upPendientes215().length||CLOUD._flushing)throw Error('Aún hay cambios pendientes. Espera la confirmación de subida antes de actualizar.');
+  var before=upHuella215(),release=Object.assign({},UP215.release),body=await(await upFetch215(upUrl215('index.html'))).text(),hit=body.match(/const APP_VERSION\s*=\s*'([^']+)'/);
+  if(!hit||hit[1]!==release.version)throw Error('La publicación todavía no está completa. Espera y vuelve a intentarlo.');
+  if(release.sha256){if(!crypto.subtle)throw Error('No se pudo verificar el archivo de la nueva versión.');var digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body)),hash=Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');if(hash!==release.sha256)throw Error('Los archivos publicados aún no coinciden. Espera y vuelve a intentarlo.');}
+  if(upHuella215()!==before||upPendientes215().length||upOperacion215()||CLOUD._flushing)throw Error('Hubo cambios mientras se comprobaba la versión. Revisa y vuelve a actualizar.');
+  if(!upMayor215(release.version,APP_VERSION))throw Error('No hay una versión posterior verificada.');
+  sessionStorage.setItem('app_update215',JSON.stringify({version:release.version}));
+  var dest=new URL(location.href);dest.pathname=new URL('index.html',upBase215()).pathname;dest.searchParams.set('app_version',release.version);dest.searchParams.set('_updated',Date.now());UP215.navigate(String(dest));
+ }catch(e){UP215.notice=e.message;}finally{UP215.busy=false;upPintar215();}
+}
+function upGuard215(){if(UP215.busy){alert('La app está verificando la actualización. Espera antes de iniciar una operación.');return true;}if(upBloqueo215()){alert('Debes actualizar antes de iniciar nuevas operaciones. Usa el aviso de nueva versión.');upPintar215();return true;}return false;}
+/* Guardas solo del cliente. No cambian importes, turnos ni permisos. */
+var upDBSet215=DB.set;
+DB.set=function(k,v){var business=!String(k).startsWith('__')&&['session','presencia','chat','chatLeidos','forzarCierre'].indexOf(k)<0;if(business&&upGuard215())throw Error('Actualización requerida; no se registró ningún cambio.');var before=lsGet(k),out=upDBSet215.call(this,k,v);if(SYNC_KEYS.includes(k)&&k!=='presencia'&&before!==lsGet(k)&&!_pendHas(k)){_pendAdd(k);if(CLOUD.enabled&&CLOUD.ready)CLOUD.flushQueue();}return out;};
+var upTransaccion215=pfTransaccion;
+pfTransaccion=function(fn){if(upGuard215())throw Error('Actualización requerida; no se inició la operación.');return upTransaccion215(fn);};
+var upTurno215=guardTurno;
+guardTurno=function(){if(upGuard215())return true;return upTurno215.apply(this,arguments);};
+TS_OPERACIONES.concat(['nuevaReservaModal','checkinReservaModal','cobrarAnticipoModal','abrirTurno']).forEach(function(n){var fn=window[n];if(typeof fn==='function')window[n]=function(){if(upGuard215()){Array.from(arguments).forEach(function(x){if(x&&x.tagName==='BUTTON')procesoListo(x);});return;}return fn.apply(this,arguments);};});
+document.addEventListener('click',function(e){if(e.target.closest('[data-up-update215]')){e.preventDefault();upActualizar215();}});
+window.addEventListener('online',function(){upRevisar215(true);});document.addEventListener('visibilitychange',function(){if(!document.hidden)upRevisar215(false);});
+UP215.timer=setInterval(function(){upPintar215();upRevisar215(false);},60000);setTimeout(function(){upRevisar215(true);},2000);
+var upRender215=render;render=function(){var out=upRender215.apply(this,arguments);upPintar215();return out;};
+
+
+document.addEventListener('click',function(ev){if(ev.target.closest('[data-up-version215]')){cerrarModal();upRevisar215(true);}});
 </script>
 </body>
 </html>
