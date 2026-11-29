@@ -361,6 +361,12 @@ html[data-ap216] .content>.section-title,html[data-ap216] .floor h3,html[data-ap
 }
 @media print {html[data-ap216]{--bg:#fff!important;--card:#fff!important;--azul:#0d3b66!important;--azul2:#1b6ca8!important;--fondo:#fff!important;--topbarA:#0d3b66!important;--topbarB:#0d3b66!important}html[data-ap216] body{background:#fff!important;color:#111!important}.ap216-box{display:none!important}}
 </style>
+<style id="contraste-local217">
+@media screen {
+html[data-ap216] [data-ap217-ink="dark"]{color:#111111!important}
+html[data-ap216] [data-ap217-ink="light"]{color:#ffffff!important}
+}
+</style>
 </head>
 <body>
 
@@ -454,7 +460,7 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.16 · 29/11/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.17 · 29/11/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
@@ -511,6 +517,12 @@ try{ if(document.addEventListener) document.addEventListener('DOMContentLoaded',
 /* ====== VERSION DE LA APP ======
    Cada vez que se sube un index.html nuevo, se sube este numero y la fecha.
    Asi se sabe de un vistazo si un equipo esta con la version nueva o con una vieja. */
+/* v2.17 · Contraste local de avisos. Solo presentación; no escribe datos. */
+function ap217RGBA(v){let m=/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/.exec(v);return m?[+m[1],+m[2],+m[3],m[4]==null?1:+m[4]]:null;}
+function ap217Hex(rgb){return '#'+rgb.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');}
+function ap217Fondo(el){let layers=[];for(let n=el;n&&n.nodeType===1;n=n.parentElement){let cs=getComputedStyle(n);if(cs.backgroundImage!=='none')return null;let c=ap217RGBA(cs.backgroundColor);if(c&&c[3]>0){layers.push(c);if(c[3]>=1)break;}}let bg=[255,255,255];for(let i=layers.length-1;i>=0;i--){let c=layers[i];bg=bg.map((v,j)=>c[j]*c[3]+v*(1-c[3]));}return ap217Hex(bg);}
+function ap217ContrasteLocal(root){if(!root||root.nodeType!==1||!AP216.active)return;let els=[root,...root.querySelectorAll('*')];/* Quitar únicamente la corrección de pantalla anterior antes de recalcular. */els.forEach(el=>{if(el.hasAttribute('data-ap217-ink'))el.removeAttribute('data-ap217-ink');});els.forEach(el=>{if(el.matches('script,style,svg,svg *,canvas,img,input,select,textarea')||el.closest('.room,.topbar,[data-ap216-keep]'))return;if(!Array.from(el.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))return;let cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')return;let fondo=ap217Fondo(el),c=ap217RGBA(cs.color);if(!fondo||!c)return;/* Texto translúcido: comprobar el color que realmente se ve. */let bg=fondo.slice(1).match(/../g).map(x=>parseInt(x,16));let tinta=ap217Hex(c.slice(0,3).map((v,i)=>v*c[3]+bg[i]*(1-c[3])));if(ap216Contraste(tinta,fondo)>=4.5)return;let oscuro=ap216Contraste('#111111',fondo),claro=ap216Contraste('#ffffff',fondo);el.dataset.ap217Ink=oscuro>=claro?'dark':'light';});}
+
 /* v2.16 · Apariencia compartida por negocio; no modifica operaciones. */
 const AP216_TEMAS={
  claro:{nombre:'Claro',fondo:'#eaf1f8',panel:'#ffffff',panel2:'#f5f8fc',texto:'#213c58',borde:'#d3dfeb',boton:'#286b9f',barra:'#164267'},
@@ -552,14 +564,14 @@ const AP216_NEUTROS=['#ffffff','#f3f6fb','#eef3fa','#eef3fb','#eef1f6','#eef2f9'
 const AP216_TEXTOS=['#1c2430','#44526a','#55637a','#2c3a4f','#0d3b66','#66748c','#52647a','#17385c','#1d3550','#2a4a73','#333333','#000000','#445566','#444455','#555555','#666677','#777788','#8893a5','#7a8699','#9aa4b4','#667788','#334155','#475569','#64748b','#94a3b8'];
 function ap216Rgb(c){let m=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(c);return m?'#'+m.slice(1).map(x=>(+x).toString(16).padStart(2,'0')).join(''):null;}
 function ap216Protegido(el){if(el.closest('.room,.legend i,.prio,.badge,.res-color216,[data-ap216-keep]'))return true;for(let n=el,i=0;n&&n!==document.body&&i<7;n=n.parentElement,i++){if(n.dataset.ap216Bg)return false;let c=ap216Rgb(getComputedStyle(n).backgroundColor);if(c){if(AP216_NEUTROS.includes(c)||AP216.active&&[AP216.active.panel,AP216.active.panel2,AP216.active.fondo].includes(c))return false;return true;}}return false;}
-function ap216Adaptar(root){if(!root||root.nodeType!==1)return;let els=[root,...root.querySelectorAll('*')];els.forEach(el=>{if(el===document.body||el===document.documentElement)return;if(el.matches('script,style,svg,svg *,canvas,img,input[type="color"],.topbar,.topbar *')||el.closest('[data-ap216-keep]'))return;let cs=getComputedStyle(el),bg=ap216Rgb(cs.backgroundColor);if(bg&&AP216_NEUTROS.includes(bg)&&!el.closest('.room,.legend i,.prio,.badge')){let value=bg==='#ffffff'?'panel':'panel2';if(el.dataset.ap216Bg!==value)el.dataset.ap216Bg=value;if(el.style.padding&&el.style.borderRadius&&!el.matches('button,input,select,textarea'))el.dataset.ap216Surface='on';}if(!ap216Protegido(el)&&AP216_TEXTOS.includes(ap216Rgb(cs.color))&&el.dataset.ap216Text!=='on')el.dataset.ap216Text='on';if(el.style.borderColor&&/#|rgb/.test(el.style.borderColor)){let c=ap216Rgb(cs.borderTopColor);if(['#ccccdd','#dbe3ef','#c7d0dd','#e3e8f0','#dce4ee','#d7deea','#dde5f0','#dddddd','#ddddee','#dbe4f1','#e4e9f2'].includes(c)&&!ap216Protegido(el))el.dataset.ap216Border='on';}});}
+function ap216Adaptar(root){if(!root||root.nodeType!==1)return;let els=[root,...root.querySelectorAll('*')];els.forEach(el=>{if(el===document.body||el===document.documentElement)return;if(el.matches('script,style,svg,svg *,canvas,img,input[type="color"],.topbar,.topbar *')||el.closest('[data-ap216-keep]'))return;let cs=getComputedStyle(el),bg=ap216Rgb(cs.backgroundColor);if(bg&&AP216_NEUTROS.includes(bg)&&!el.closest('.room,.legend i,.prio,.badge')){let value=bg==='#ffffff'?'panel':'panel2';if(el.dataset.ap216Bg!==value)el.dataset.ap216Bg=value;if(el.style.padding&&el.style.borderRadius&&!el.matches('button,input,select,textarea'))el.dataset.ap216Surface='on';}if(!ap216Protegido(el)&&AP216_TEXTOS.includes(ap216Rgb(cs.color))&&el.dataset.ap216Text!=='on')el.dataset.ap216Text='on';if(el.style.borderColor&&/#|rgb/.test(el.style.borderColor)){let c=ap216Rgb(cs.borderTopColor);if(['#ccccdd','#dbe3ef','#c7d0dd','#e3e8f0','#dce4ee','#d7deea','#dde5f0','#dddddd','#ddddee','#dbe4f1','#e4e9f2'].includes(c)&&!ap216Protegido(el))el.dataset.ap216Border='on';}});ap217ContrasteLocal(root);}
 let ap216Roots=new Set(),ap216Scheduled=false;
 function ap216Programar(root){if(root)ap216Roots.add(root);if(ap216Scheduled)return;ap216Scheduled=true;requestAnimationFrame(function(){ap216Scheduled=false;let roots=[...ap216Roots];ap216Roots.clear();if(roots.includes(document.body))roots=[document.body];roots.forEach(ap216Adaptar);});}
 const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==='childList')m.addedNodes.forEach(n=>{if(n.nodeType===1)ap216Programar(n);});else if(m.target.nodeType===1&&m.target!==document.documentElement){/* Si cambia el estado, no conservar una etiqueta neutral anterior. */if(m.attributeName==='style'||m.attributeName==='class'){delete m.target.dataset.ap216Bg;delete m.target.dataset.ap216Text;delete m.target.dataset.ap216Border;}ap216Programar(m.target);}});});
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.16 · 29/11/2026';
+const APP_VERSION = 'v2.17 · 29/11/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
