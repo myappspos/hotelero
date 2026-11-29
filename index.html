@@ -460,7 +460,7 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.17 · 29/11/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.19 · 29/11/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
@@ -571,7 +571,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.17 · 29/11/2026';
+const APP_VERSION = 'v2.20 · 29/11/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -2375,7 +2375,7 @@ function pmLeer(prefix){
 /* [ESTADIA-201] Limpiar vínculos únicamente al iniciar/cerrar una estadía.
    Nunca altera deudas históricas ni ejecuta una migración al abrir la app. */
 function estadiaSinCredito(){return {creditoCxc:false,creditoCxcId:'',creditoCxcControl:0,autorizadaCxcId:'',autorizadaCxcControl:0};}
-function estadiaInicio(){return Object.assign(estadiaSinCredito(),{cargos:[],abonos:[],plan:'solo',planRest:{},comidaincTotal:0,tramos:[],tramosCobro:undefined,cuentaCon:0,cuentaModo:'',cuentaPor:'',cuentaFecha:'',ocultarCobrar:false,salidaReal:'',tituId:'',habEstuvo:[],controlDesde:0,controlMovido:0,controlMovidoA:0,controlMovidoFecha:'',controlMovidoPor:'',extensiones:[],quitarNochesLog:[],cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false});}
+function estadiaInicio(){return Object.assign(estadiaSinCredito(),{reglaNoche219:false,nocheInicio219:'',llegadaReal219:'',entradaAnticipada219:false,salidaHora219:'',cargos:[],abonos:[],plan:'solo',planRest:{},comidaincTotal:0,tramos:[],tramosCobro:undefined,cuentaCon:0,cuentaModo:'',cuentaPor:'',cuentaFecha:'',ocultarCobrar:false,salidaReal:'',tituId:'',habEstuvo:[],controlDesde:0,controlMovido:0,controlMovidoA:0,controlMovidoFecha:'',controlMovidoPor:'',extensiones:[],quitarNochesLog:[],cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false});}
 function estadiaPatch(antes,patch){
  var p=Object.assign({},patch);
  if(antes&&antes.estado!=='ocupada'&&p.estado==='ocupada')p=Object.assign(estadiaInicio(),p);
@@ -3874,7 +3874,7 @@ function ccConfigurarConfirmar(){
 
 function chPuede(){var s=session();return !!(s&&['recepcion','supervisor'].indexOf(s.rol)>=0&&!window.__consulta&&puede('habAutorizada')&&autorizadasOn());}
 function chCalculo(r,ts){
- var fecha=revisionFechaCaracas(ts),entrada=entradaISO(r),total=nochesHab(r);
+ var fecha=r.reglaNoche219?noche219Contexto(ts).base:revisionFechaCaracas(ts),entrada=nocheInicioISO(r),total=nochesHab(r);
  if(!entrada||!fecha||!(total>0))return null;
  var dias=Math.round((Date.parse(fecha+'T00:00:00Z')-Date.parse(entrada+'T00:00:00Z'))/86400000);if(dias<0)return null;
  var previas=Math.min(total,dias+1),tramos=tramosActivos(r),bruto=0,faltan=previas;
@@ -4302,7 +4302,7 @@ function checkinReservaModal(loc,seleccion){
   }
   var defs=habsR.map(function(x,i){
     if(i!==idx)return '';
-    var opciones=libres.filter(function(l){return !resChoqueHab(l.num,hoyISO(),fechaSalidaAuto(Math.max(1,diffNoches(r.fechaEntrada,r.fechaSalida))),loc);});
+    var opciones=libres.filter(function(l){return !resChoqueHab(l.num,noche219Contexto().base,fechaSalidaAuto(Math.max(1,diffNoches(r.fechaEntrada,r.fechaSalida))),loc);});
     var elegido=opciones.find(function(l){return String(l.num)===String(x.hab);})||opciones.find(function(l){return x.tipo&&(l.tipo||'')===x.tipo;})||opciones[0];return elegido?String(elegido.num):'';
   });
   var _esEmpR=(r.docTipo==='J');
@@ -4382,8 +4382,9 @@ function confirmarCheckinReserva(loc){
   if(!RP207_MODAL||RP207_MODAL.loc!==loc||RP207_MODAL.idx!==slot||!Number.isInteger(slot)||slot<0||slot>=resHabsDe(_pre).length||resIngreso207(_pre,slot)||resCancelada207(_pre,slot)){alert('Esta llegada ya fue ingresada o el formulario no está vigente. Abre Check-in nuevamente.');return;}
   if(RP207_MODAL.snapshot!==JSON.stringify(_pre)){alert('La reserva o sus anticipos cambiaron mientras confirmabas. No se ingresó nadie. Abre Check-in nuevamente para revisar.');return;}
   var _nPre=Number((document.getElementById('cr-noches')||{}).value)||1;
-  var _sPre=fechaSalidaAuto(_nPre);
-  for(var _p=0;_p<resHabsDe(_pre).length;_p++){var _ns=Number((document.getElementById('crh'+_p+'-hab')||{}).value)||0;if(_ns&&!resValidarUso(_ns,hoyISO(),_sPre,loc))return;}
+  var _chCtx=noche219Preparar('cr',_nPre);if(!_chCtx)return;
+  var _sPre=salidaPorNoches(_chCtx.base,_nPre);
+  for(var _p=0;_p<resHabsDe(_pre).length;_p++){var _ns=Number((document.getElementById('crh'+_p+'-hab')||{}).value)||0;if(_ns&&!resValidarUso(_ns,_chCtx.base,_sPre,loc))return;}
   if(guardTurno()) return;
   const list=reservas(); const r=list.find(x=>x.loc===loc); if(!r){ alert('No se encontró la reserva.'); return; }
   const habsR=resHabsDe(r);
@@ -4464,7 +4465,7 @@ function confirmarCheckinReserva(loc){
   var _antUsd=resAnticipoUsd(r);
   var _repartoAnt=[];
   var primerNum=asign[0].num;
-  var _chTs=new Date().toISOString(),_chFecha=revisionFechaCaracas(_chTs);
+  var _chTs=_chCtx.ts,_chFecha=_chCtx.real;
   asign.forEach(function(a,k){
     var acsI=Array.isArray(a.acs)?a.acs:[];
     var _mensI=Array.isArray(a.menores)?a.menores:[];
@@ -4478,8 +4479,8 @@ function confirmarCheckinReserva(loc){
     var _abPrev=[]; // La nueva reserva no hereda abonos de la estadía anterior.
     _repartoAnt[k]=resAbonoAnt207(r,a.idx,a.num,a.clienteId,_chFecha);
     var _abIni=_abPrev.concat(_repartoAnt[k]||[]);
-    updateRoom(a.num,{reservaLoc207:r.loc,reservaIdx207:a.idx,plan:_rPlan,planRest:_rPlanRest,estado:'ocupada', huesped:a.nombreCompleto, clienteId:a.clienteId, tituId:tituId, personas:(1+acsI.length), ninos:_mensI.length, acompanantes:acsI, menores:_mensI, noches:noches, tarifa:a.tarifa, empresaRef:r.empresaRef||'', checkin:_chFecha, salida:_sPre, control:_resCtrl, abonos:_abIni, autorizada:false,autorizadaModo:'',cortesiaConsumos:null,cortesiaHosp:r.cortesiaReserva?Object.assign({},r.cortesiaReserva,{desde:_chTs,consumosDesde:_chTs,primeraNocheGratis:_chFecha,nochesPrevias:0,brutoAnterior:0,descuentoAnterior:0,netoAnterior:0}):null,cortesiaRevisionAdmin:!!(r.cortesiaReserva&&_antUsd>0)});
-    logKardex('checkin', {ts:_chTs, hab:a.num, huesped:a.nombreCompleto, clienteId:a.clienteId, ctrlEntrada:_resCtrl, salidaPrev:_sPre, personas:(1+acsI.length), acompanantes:acsI.map(function(x){ return {nombre:x.nombre, docTipo:x.docTipo, docNum:x.docNum, edad:(x.edad||''), estadoCivil:(x.estadoCivil||''), ocupacion:(x.ocupacion||'')}; }), menores:(_mensI||[]), ninos:(_mensI||[]).length, detalle:'Reserva '+r.loc+' · '+noches+' noche(s) · '+fmtUSD(a.tarifa)+'/noche'+(emp?(' · Empresa: '+(emp.nombre||r.empresaRef)):'')+extras, montoUsd:0, montoBs:0, metodo:''});
+    updateRoom(a.num,{reservaLoc207:r.loc,reservaIdx207:a.idx,plan:_rPlan,planRest:_rPlanRest,estado:'ocupada', huesped:a.nombreCompleto, clienteId:a.clienteId, tituId:tituId, personas:(1+acsI.length), ninos:_mensI.length, acompanantes:acsI, menores:_mensI, noches:noches, tarifa:a.tarifa, empresaRef:r.empresaRef||'', reglaNoche219:true,nocheInicio219:_chCtx.base,llegadaReal219:_chTs,entradaAnticipada219:_chCtx.tipo==='anticipada',salidaHora219:'12:00',checkin:_chFecha, salida:_sPre, control:_resCtrl, abonos:_abIni, autorizada:false,autorizadaModo:'',cortesiaConsumos:null,cortesiaHosp:r.cortesiaReserva?Object.assign({},r.cortesiaReserva,{desde:_chTs,consumosDesde:_chTs,primeraNocheGratis:_chFecha,nochesPrevias:0,brutoAnterior:0,descuentoAnterior:0,netoAnterior:0}):null,cortesiaRevisionAdmin:!!(r.cortesiaReserva&&_antUsd>0)});
+    logKardex('checkin', {ts:_chTs,nocheInicio219:_chCtx.base,salidaHora219:'12:00', hab:a.num, huesped:a.nombreCompleto, clienteId:a.clienteId, ctrlEntrada:_resCtrl, salidaPrev:_sPre, personas:(1+acsI.length), acompanantes:acsI.map(function(x){ return {nombre:x.nombre, docTipo:x.docTipo, docNum:x.docNum, edad:(x.edad||''), estadoCivil:(x.estadoCivil||''), ocupacion:(x.ocupacion||'')}; }), menores:(_mensI||[]), ninos:(_mensI||[]).length, detalle:'Reserva '+r.loc+' · '+noches+' noche(s) · '+fmtUSD(a.tarifa)+'/noche'+(emp?(' · Empresa: '+(emp.nombre||r.empresaRef)):'')+extras, montoUsd:0, montoBs:0, metodo:''});
     abrirEstadia(a.clienteId, a.num, noches, a.tarifa);
     if(k===0 && _rPlan!=='solo'){
       updateRoom(a.num,{plan:_rPlan, planRest:_rPlanRest});
@@ -4492,7 +4493,7 @@ function confirmarCheckinReserva(loc){
   });
   var _nums=asign.map(function(a){return a.num;});
   if(!Array.isArray(r.ingresosReserva))r.ingresosReserva=[];
-  asign.forEach(function(a){r.ingresosReserva.push({idx:a.idx,num:a.num,clienteId:a.clienteId,nombre:a.nombreCompleto,docTipo:a.dt,docNum:a.ced,entrada:_chFecha,fecha:_chTs,salida:_sPre,noches:noches,tarifa:a.tarifa,acompanantes:a.acs,menores:a.menores,plan:_rPlan,planRest:_rPlanRest,anticipoUsd:(_repartoAnt[0]||[]).reduce(function(t,x){return t+Number(x.montoUsd||0);},0)});});
+  asign.forEach(function(a){r.ingresosReserva.push({idx:a.idx,num:a.num,clienteId:a.clienteId,nombre:a.nombreCompleto,docTipo:a.dt,docNum:a.ced,entrada:_chFecha,fecha:_chTs,nocheInicio219:_chCtx.base,salidaHora219:'12:00',salida:_sPre,noches:noches,tarifa:a.tarifa,acompanantes:a.acs,menores:a.menores,plan:_rPlan,planRest:_rPlanRest,anticipoUsd:(_repartoAnt[0]||[]).reduce(function(t,x){return t+Number(x.montoUsd||0);},0)});});
   r.habsAsignadas=resIngresos207(r).map(function(e){return e.num;});r.hab=r.habsAsignadas.join(', ');
   r.estado=resPendientes207(r).length===0?(resIngresos207(r).length?'ingresada':'cancelada'):'pendiente';
   r.primerIngresoEn=r.primerIngresoEn||_chTs;r.ultimoIngresoEn=_chTs;if(r.estado==='ingresada')r.ingresadoEn=_chTs;r.enEspera=false;
@@ -4921,7 +4922,7 @@ function abrirHab(num){
     body += '<div class="field" style="flex:1"><label>Niños</label><input id="m-ninos" type="number" min="0" value="0" oninput="renderMenoresCheckin()"></div>';
     body += '<div class="field" style="flex:1"><label>Noches</label><input id="m-noches" type="number" min="1" value="1" oninput="recalcCheckin('+num+')"></div></div>';
     body += '<div class="field"><label>Tarifa por noche (USD) — editable</label><input id="m-tarifa" type="number" min="0" step="0.01" value="'+(r.tarifa||0)+'" oninput="recalcCheckin('+num+')"></div>';
-    body += '<div class="field"><label>Salida prevista <span style="color:#8893a5;font-weight:400;font-size:12px">(se calcula sola: hoy + las noches)</span></label><input id="m-salida" type="date" value="'+fechaSalidaAuto(1)+'" readonly style="background:#f3f6fb"><div style="font-size:12px;color:#8893a5;margin-top:4px">Entrada: hoy. Si subes o bajas las noches, esta fecha se mueve sola.</div></div>';
+    body += '<div class="field"><label>Salida prevista <span style="color:#8893a5;font-weight:400;font-size:12px">(se calcula sola: noche inicial + las noches; salida a las 12 del mediodía)</span></label><input id="m-salida" type="date" value="'+fechaSalidaAuto(1)+'" readonly style="background:#f3f6fb"><div style="font-size:12px;color:#8893a5;margin-top:4px">Se conserva la llegada real. Antes del mediodía, la noche inicial es la del día anterior. Si cambias las noches, la salida se recalcula.</div></div>';
     body += '<div class="field"><label>Promoción (opcional)</label><select id="m-promo" onchange="recalcCheckin('+num+')">'+promoSelectOptions('')+'</select><div style="font-size:12px;color:#8893a5;margin-top:4px">Puedes asignarle una promoción a esta venta. Se crean y editan en la pestaña “Promociones”.</div></div>';
     body += '<div class="field"><label>🍳 Plan de comidas</label><select id="m-plan" onchange="rebuildMealRests(\'m\')">'+planOptions('solo')+'</select></div>';
     body += '<div class="field" id="m-meals-box"></div>';
@@ -5426,9 +5427,10 @@ function toggleDocTipoCheckin(){
   if(esEmp){ const ap=document.getElementById('m-apellido'); if(ap) ap.value=''; }
 }
 function checkin(num){
+  var _ciCtx=noche219Preparar('m',Number((document.getElementById('m-noches')||{}).value));if(!_ciCtx)return;
   var _salRes=(document.getElementById('m-salida')||{}).value||fechaSalidaAuto(Number((document.getElementById('m-noches')||{}).value)||1);
   var _numRes=[num]; if((document.getElementById('m-multi')||{}).checked) document.querySelectorAll('.m-extra:checked').forEach(function(x){_numRes.push(Number(x.value));});
-  for(var _ri=0;_ri<_numRes.length;_ri++){var _rr=findRoom(_numRes[_ri]);if(!_rr||_rr.estado!=='libre'){alert('La habitación ya no está libre y lista.');return;}if(!resValidarUso(_numRes[_ri],hoyISO(),_salRes,''))return;}
+  for(var _ri=0;_ri<_numRes.length;_ri++){var _rr=findRoom(_numRes[_ri]);if(!_rr||_rr.estado!=='libre'){alert('La habitación ya no está libre y lista.');return;}if(!resValidarUso(_numRes[_ri],_ciCtx.base,_salRes,''))return;}
   if(guardTurno()) return;
   const _nomEl=document.getElementById('m-nombre'); const _apeEl=document.getElementById('m-apellido');
   const _dtEl0=document.getElementById('m-doctipo'); const _esEmp0 = !!(_dtEl0 && _dtEl0.value==='J');
@@ -5504,14 +5506,14 @@ function checkin(num){
   const promoEl=document.getElementById('m-promo'); const promoId=promoEl?promoEl.value:''; const promoTit=promoId?promoTituloPorId(promoId):''; const promoDc=promoId?promoDescById(promoId):0;
   if(promoTit) extras+=' · Promoción: '+promoTit+(promoDc>0?(' (−'+promoDc+'%)'):'');
   const _ciCtrl=siguienteControl();
-  const _ciTs=new Date().toISOString(), _ciFecha=revisionFechaCaracas(_ciTs);
+  const _ciTs=_ciCtx.ts, _ciFecha=_ciCtx.real;
   updateRoom(num,{estado:'ocupada', huesped:h, clienteId:clienteId||'', personas:adultos,
     ninos:ninos, acompanantes:acompanantes, menores:menores, promoId:promoId, promoTitulo:promoTit, promoDesc:promoDc,
     noches:noches, tarifa:tarifaEf, empresaRef:empRef, control:_ciCtrl,
     autorizada:(_auth?true:false), autorizadaModo:(_auth?_auth.modo:''), autorizadaInvitado:(_auth?_auth.invitado:''), autorizadaMotivo:(_auth?_auth.motivo:''), autorizadaPor:(_auth?autNombreLog():''), autorizadaTarifaNormal:(_auth?tarifa:0),
-    cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false,checkin:_ciFecha, salida:document.getElementById('m-salida').value||fechaSalidaAuto(noches), vehiculo:_veh});
+    cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false,reglaNoche219:true,nocheInicio219:_ciCtx.base,llegadaReal219:_ciTs,entradaAnticipada219:_ciCtx.tipo==='anticipada',salidaHora219:'12:00',checkin:_ciFecha, salida:document.getElementById('m-salida').value||fechaSalidaAuto(noches), vehiculo:_veh});
   /* [POL-SALIDA] La salida REAL se sella al hacer el check-out (no la prevista) */
-  logKardex('checkin', {ts:_ciTs, hab:num, huesped:h, clienteId:clienteId||'', ctrlEntrada:_ciCtrl, salidaPrev:(document.getElementById('m-salida').value||fechaSalidaAuto(noches)), personas:adultos, acompanantes:acompanantes.map(function(x){ return {nombre:x.nombre, docTipo:x.docTipo, docNum:x.docNum, edad:(x.edad||''), estadoCivil:(x.estadoCivil||''), ocupacion:(x.ocupacion||'')}; }), menores:(menores||[]), ninos:(menores||[]).length, detalle:noches+' noche(s) · '+fmtUSD(tarifa)+'/noche'+(emp?(' · Empresa: '+(emp.nombre||empRef)):'')+extras, montoUsd:0, montoBs:0, metodo:''});
+  logKardex('checkin', {ts:_ciTs,nocheInicio219:_ciCtx.base,salidaHora219:'12:00', hab:num, huesped:h, clienteId:clienteId||'', ctrlEntrada:_ciCtrl, salidaPrev:(document.getElementById('m-salida').value||fechaSalidaAuto(noches)), personas:adultos, acompanantes:acompanantes.map(function(x){ return {nombre:x.nombre, docTipo:x.docTipo, docNum:x.docNum, edad:(x.edad||''), estadoCivil:(x.estadoCivil||''), ocupacion:(x.ocupacion||'')}; }), menores:(menores||[]), ninos:(menores||[]).length, detalle:noches+' noche(s) · '+fmtUSD(tarifa)+'/noche'+(emp?(' · Empresa: '+(emp.nombre||empRef)):'')+extras, montoUsd:0, montoBs:0, metodo:''});
   if(_auth){
     const _modoTxt=autorizaModoTxt(_auth.modo);
     const _autCtrl=siguienteControl();
@@ -5544,9 +5546,9 @@ function checkin(num){
         const _xl=clientes(); _xl.push(_xnuevo); saveClientes(_xl); _xcid=_xnuevo.id;
       }
       const tar=Number(er.tarifa||0)>0?Number(er.tarifa):tarifa;
-      updateRoom(mx.en,{estado:'ocupada', huesped:_xh, clienteId:_xcid, tituId:(clienteId||''), personas:1, ninos:0, acompanantes:[], noches:noches, tarifa:tar, empresaRef:empRef, control:_ciCtrl, cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false,checkin:_ciFecha, salida:(salidaPrev||salidaPorNoches(fechaISODeHoy(), noches))});
+      updateRoom(mx.en,{estado:'ocupada', huesped:_xh, clienteId:_xcid, tituId:(clienteId||''), personas:1, ninos:0, acompanantes:[], noches:noches, tarifa:tar, empresaRef:empRef, control:_ciCtrl, cortesiaHosp:null,cortesiaConsumos:null,cortesiaRevisionAdmin:false,reglaNoche219:true,nocheInicio219:_ciCtx.base,llegadaReal219:_ciTs,entradaAnticipada219:_ciCtx.tipo==='anticipada',salidaHora219:'12:00',checkin:_ciFecha, salida:(salidaPrev||salidaPorNoches(_ciCtx.base, noches))});
       updateRoom(mx.en,{promoId:promoId, promoTitulo:promoTit, promoDesc:promoDc});
-      logKardex('checkin', {ts:_ciTs, hab:mx.en, huesped:_xh, clienteId:_xcid, ctrlEntrada:_ciCtrl, salidaPrev:(salidaPrev||salidaPorNoches(fechaISODeHoy(), noches)), titularHab:num, personas:1, acompanantes:[], detalle:'Habitación del grupo · titular: '+h+' · '+noches+' noche(s) · '+fmtUSD(tar)+'/noche', montoUsd:0, montoBs:0, metodo:''});
+      logKardex('checkin', {ts:_ciTs, hab:mx.en, huesped:_xh, clienteId:_xcid, ctrlEntrada:_ciCtrl, salidaPrev:(salidaPrev||salidaPorNoches(_ciCtx.base, noches)), titularHab:num, personas:1, acompanantes:[], detalle:'Habitación del grupo · titular: '+h+' · '+noches+' noche(s) · '+fmtUSD(tar)+'/noche', montoUsd:0, montoBs:0, metodo:''});
       abrirEstadia(_xcid, mx.en, noches, tar);
     });
   }
@@ -5632,7 +5634,7 @@ function pintarDesglose(id, tarifa, noches, pct){
   document.getElementById('d-'+id+'-usd').innerText = fmtUSD(tot);
   document.getElementById('d-'+id+'-bs').innerText = fmtBs(precioBs(tot));
 }
-function fechaSalidaAuto(noches){return sumarDiasISO(fechaISODeHoy(),parseInt(noches)||1);}
+function fechaSalidaAuto(noches){return salidaPorNoches(noche219Contexto().base,noches);}
 /* [SALIDA-NOCHES] La salida prevista SIEMPRE es entrada + noches.
    Si el huesped sube las noches, la fecha corre hacia adelante; si las baja,
    se devuelve. Se calcula desde la ENTRADA del huesped (no desde hoy), asi una
@@ -5733,8 +5735,8 @@ function fechaDDMMYYYY(iso){ var p=String(iso==null?'':iso).split('-'); return p
 function recalcCheckin(num){
   const tarifa = parseFloat(document.getElementById('m-tarifa').value)||0;
   const noches = parseInt(document.getElementById('m-noches').value)||1;
-  const _sal=document.getElementById('m-salida'); if(_sal) _sal.value=fechaSalidaAuto(noches);
-  try{ var _salTx=document.getElementById('m-salida-txt'); if(_salTx) _salTx.textContent=fechaDDMMYYYY(fechaSalidaAuto(noches)); }catch(e){}
+  const _sal=document.getElementById('m-salida'); if(_sal) _sal.value=salidaPorNoches(noche219BaseForm('m'),noches);
+  try{ var _salTx=document.getElementById('m-salida-txt'); if(_salTx) _salTx.textContent=fechaDDMMYYYY(salidaPorNoches(noche219BaseForm('m'),noches)); }catch(e){}
   const pe=document.getElementById('m-promo'); let pct=(pe&&pe.value)?promoDescById(pe.value):0;
   const ai=autorizaInfoCheckin(); if(ai){ pct=autorizaPct(ai.modo); }
   pintarDesglose('in', tarifa, noches, pct);
@@ -6728,7 +6730,7 @@ function confirmarCambioHab(origen){
   if((o.creditoCxc||habMitadACxc(o))&&!cxcCuentaDeHabCobro(o)){alert('El vínculo CXC no corresponde a esta estadía. Requiere revisión antes de cambiar de habitación.');return;}
   if(!d){ alert('Elige una habitación.'); return; }
   if(d.estado!=='libre'){ alert('Esa habitación ya no está libre. Elige otra.'); return; }
-  if(!resValidarUso(destinoNum,hoyISO(),_tabSalISO(o.salida)||salidaPorNoches(entradaISO(o),o.noches||1),''))return;
+  if(!resValidarUso(destinoNum,o.reglaNoche219&&_tabSalISO(o.salida)===hoyISO()?nocheInicioISO(o):hoyISO(),_tabSalISO(o.salida)||salidaPorNoches(nocheInicioISO(o),o.noches||1),''))return;
   const prevTramos=tramosDe(o);
   let tarProm=Number(o.tarifa||0);
   if(prevTramos.length){
@@ -6741,7 +6743,7 @@ function confirmarCambioHab(origen){
   const registro={hab:origen, ts:new Date().toISOString(), por:(session()||{}).nombre||'', motivo:motivo};
   const _faltan=_nochesQueFaltan(o);
   const _tramPrev=(prevTramos.length?prevTramos:[{hab:origen, tarifa:Number(o.tarifa||0), noches:Math.max(0,Number(o.noches||1)-_faltan)}]).map(function(x){ return {hab:x.hab, tarifa:Number(x.tarifa||0), noches:Number(x.noches||0)}; });
-  updateRoom(destinoNum,{tramos:_tramPrev.concat([{hab:destinoNum, tarifa:tarFinal, noches:_faltan}]).filter(function(x){ return x.noches>0; }), tramosCobro:true, estado:'ocupada', creditoCxc:!!o.creditoCxc,creditoCxcId:o.creditoCxcId||'',creditoCxcControl:Number(o.creditoCxcControl||0),autorizadaCxcId:o.autorizadaCxcId||'',autorizadaCxcControl:Number(o.autorizadaCxcControl||0),empresaRef:o.empresaRef||'', huesped:o.huesped, clienteId:o.clienteId||'', tituId:o.tituId||'', personas:o.personas||1, ninos:o.ninos||0, noches:o.noches||1, tarifa:tarFinal, checkin:o.checkin||'', salida:o.salida||'', salidaReal:o.salidaReal||'', cargos:(cargosDe(o)||[]).slice(), abonos:(Array.isArray(o.abonos)?o.abonos.slice():[]), acomp:(Array.isArray(o.acomp)?o.acomp.slice():[]), menores:(Array.isArray(o.menores)?o.menores.slice():[]), promoId:o.promoId||'', promoTitulo:o.promoTitulo||'', promoDesc:o.promoDesc||0, control:(parseInt(o.control)||0), autorizada:!!o.autorizada,cortesiaHosp:o.cortesiaHosp||null,cortesiaConsumos:o.cortesiaConsumos||null,cortesiaRevisionAdmin:!!o.cortesiaRevisionAdmin, limpiezaPendiente:!!o.limpiezaPendiente, requiereLimpieza:true, nota:notaVieja, habEstuvo:previas.concat([registro])});
+  updateRoom(destinoNum,{tramos:_tramPrev.concat([{hab:destinoNum, tarifa:tarFinal, noches:_faltan}]).filter(function(x){ return x.noches>0; }), tramosCobro:true, estado:'ocupada', creditoCxc:!!o.creditoCxc,creditoCxcId:o.creditoCxcId||'',creditoCxcControl:Number(o.creditoCxcControl||0),autorizadaCxcId:o.autorizadaCxcId||'',autorizadaCxcControl:Number(o.autorizadaCxcControl||0),empresaRef:o.empresaRef||'', huesped:o.huesped, clienteId:o.clienteId||'', tituId:o.tituId||'', personas:o.personas||1, ninos:o.ninos||0, noches:o.noches||1, tarifa:tarFinal, reglaNoche219:!!o.reglaNoche219,nocheInicio219:o.nocheInicio219||'',llegadaReal219:o.llegadaReal219||'',entradaAnticipada219:!!o.entradaAnticipada219,salidaHora219:o.salidaHora219||'',checkin:o.checkin||'', salida:o.salida||'', salidaReal:o.salidaReal||'', cargos:(cargosDe(o)||[]).slice(), abonos:(Array.isArray(o.abonos)?o.abonos.slice():[]), acomp:(Array.isArray(o.acomp)?o.acomp.slice():[]), menores:(Array.isArray(o.menores)?o.menores.slice():[]), promoId:o.promoId||'', promoTitulo:o.promoTitulo||'', promoDesc:o.promoDesc||0, control:(parseInt(o.control)||0), autorizada:!!o.autorizada,cortesiaHosp:o.cortesiaHosp||null,cortesiaConsumos:o.cortesiaConsumos||null,cortesiaRevisionAdmin:!!o.cortesiaRevisionAdmin, limpiezaPendiente:!!o.limpiezaPendiente, requiereLimpieza:true, nota:notaVieja, habEstuvo:previas.concat([registro])});
   limpiarAutorizacionHab(origen);
   updateRoom(origen,{estado:'sucia', hkNueva:true, hkOrigen:'Recepción (cambio de hab.)', huesped:'', clienteId:'', tituId:'', personas:0, ninos:0, noches:0, checkin:'', salida:'', salidaReal:'', cargos:[], abonos:[], acomp:[], menores:[], limpiezaPendiente:false, promoId:'', promoTitulo:'', promoDesc:0, control:0, autorizada:false, habEstuvo:[], tramos:[], tramosCobro:undefined, nota:'Habitación desocupada por cambio a la '+destinoNum+(motivo?' · '+motivo:'')});
   moverEstadiaHab(o.clienteId||'', origen, destinoNum);
@@ -11415,7 +11417,7 @@ function extPrev(num){
   /* [CORTESIA-CERO] en cortesia no se suma nada */
   const extra=(r&&r.autorizada&&r.autorizadaModo==='gratis')?0:tarifa*Math.max(0,add);
   /* [SALIDA-NOCHES] la salida se recalcula desde la ENTRADA: entrada + noches nuevas */
-  const nuevaSal=salidaPorNoches(entradaISO(r), nuevas);
+  const nuevaSal=salidaPorNoches(nocheInicioISO(r), nuevas);
   e.innerHTML='<div style="display:flex;justify-content:space-between"><span>Noches después</span><b>'+nuevas+'</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span>Nueva fecha de salida</span><b>'+fechaDDMMYYYY(nuevaSal)+'</b></div><div style="display:flex;justify-content:space-between;margin-top:4px"><span>Se suma a la cuenta</span><b>'+fmtUSD(extra)+' · '+fmtBs(precioBs(extra))+'</b></div>';
 }
 function extenderEstadiaConfirm(num, btn){
@@ -11430,7 +11432,7 @@ function extenderEstadiaConfirm(num, btn){
   const nuevas=Number(r.noches||1)+add;
   /* [SALIDA-NOCHES] Se recalcula con la entrada + las noches totales, no sumando
      sobre la salida vieja: si la salida ya venia corrida, aqui se cuadra. */
-  let nuevaSalida=salidaPorNoches(entradaISO(r), nuevas);
+  let nuevaSalida=salidaPorNoches(nocheInicioISO(r), nuevas);
   if(!resValidarUso(num,hoyISO(),nuevaSalida,'')) return;
   /* [CORTESIA-CERO] si es cortesia, las noches nuevas tambien son de cortesia:
      se borra cualquier tarifa que hubiera quedado guardada, para que el
@@ -13489,7 +13491,7 @@ function abrirEstadia(clienteId, hab, noches, tarifa){
   const list=clientes(); const c=list.find(x=>x.id===clienteId); if(!c) return;
   if(!Array.isArray(c.historial)) c.historial=[];
   c.historial.forEach(e=>{ if(e.estado==='activa' && e.hab===hab) e.estado='cerrada'; });
-  c.historial.unshift({ id:'e'+Date.now(), hab:hab, entrada:new Date().toISOString(), salida:'', noches:noches||1, tarifa:Number(tarifa||0), montoUsd:0, metodo:'', estado:'activa' });
+  c.historial.unshift({ id:'e'+Date.now(), hab:hab, entrada:(findRoom(hab)||{}).llegadaReal219||new Date().toISOString(),nocheInicio219:(findRoom(hab)||{}).nocheInicio219||'',salidaHora219:(findRoom(hab)||{}).salidaHora219||'', salida:'', noches:noches||1, tarifa:Number(tarifa||0), montoUsd:0, metodo:'', estado:'activa' });
   saveClientes(list);
 }
 function registrarAcompanante(clienteId, ac){
@@ -14905,7 +14907,7 @@ function salidaAjusteNoches(r){
   if(!(real>0)) return {pro:pro, real:pro, cobrar:pro, anticipada:false};
   var cobrar=real;
   if(!t.length){
-    const ci=fechaISODeTexto(r.checkin);
+    const ci=r.reglaNoche219?nocheInicioISO(r):fechaISODeTexto(r.checkin);
     if(ci && ci===hoyISO() && pro>0) cobrar=1;
   }
   if(cobrar>pro) cobrar=pro;
@@ -14922,7 +14924,7 @@ function fechaISODeTexto(txt){
 }
 function salidaNochesReales(r){
   if(!r) return 0;
-  const ci=fechaISODeTexto(r.checkin);
+  const ci=r.reglaNoche219?nocheInicioISO(r):fechaISODeTexto(r.checkin);
   if(!ci) return 0;
   var dias=Math.round((new Date(hoyISO()+'T00:00:00')-new Date(ci+'T00:00:00'))/86400000);
   if(isNaN(dias)) return 0;
@@ -14967,9 +14969,9 @@ function salidaAjustarHabs(nums){
         falta-=us;
       });
       if(!nt.length) nt=[{hab:r.num, tarifa:Number(r.tarifa||0), noches:a.cobrar}];
-      updateRoom(r.num,{tramos:nt, noches:Number(nt.reduce(function(s,x){return s+Number(x.noches||0);},0)),salida:salidaPorNoches(entradaISO(r),a.cobrar)});
+      updateRoom(r.num,{tramos:nt, noches:Number(nt.reduce(function(s,x){return s+Number(x.noches||0);},0)),salida:salidaPorNoches(nocheInicioISO(r),a.cobrar)});
     } else {
-      updateRoom(r.num,{noches:a.cobrar, salida:salidaPorNoches(entradaISO(r),a.cobrar)});
+      updateRoom(r.num,{noches:a.cobrar, salida:salidaPorNoches(nocheInicioISO(r),a.cobrar)});
     }
     hechas.push({num:r.num, pro:a.pro, cobrar:a.cobrar});
     try{ logKardex('salida',{hab:r.num, huesped:r.huesped||'', clienteId:r.clienteId||'', detalle:'⏱️ Salida anticipada: reservó '+a.pro+' noche(s), se cobran '+a.cobrar+' (ajuste hecho por '+(((session()||{}).nombre)||'')+')', montoUsd:0, montoBs:0, metodo:''}); }catch(e){}
@@ -18759,7 +18761,7 @@ pmLeer=function(prefix){var x=pfPMLeer(prefix);if(!x.ok)return x;var hit=[];
  var mark=PF_MODAL+'|'+JSON.stringify(hit);if(hit.length&&window.__pfRefOk!==mark){if(!confirm('Referencia ya registrada:\n'+hit.join('\n')+'\n\nComprueba el comprobante. ¿Confirmas que es una operación distinta?'))return {ok:false,msg:'Revisa la referencia antes de registrar el pago.'};window.__pfRefOk=mark;}return x;};
 function pfFechaValida(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')))return false;var d=new Date(iso+'T12:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===iso;}
 function pfValidarNoches(ent,sal,n){return pfFechaValida(ent)&&pfFechaValida(sal)&&Number.isInteger(Number(n))&&Number(n)>0&&nochesEntreISO(ent,sal)===Number(n);}
-function pfGuardEstadia(r){if(!r)return true;if(r.estado==='ocupada'&&!pfValidarNoches(entradaISO(r),r.salida,r.noches)){alert('Hab. '+r.num+': entrada '+entradaISO(r)+', salida '+r.salida+', noches guardadas '+r.noches+'. Entre esas fechas hay '+nochesEntreISO(entradaISO(r),r.salida)+' noche(s). Confirma con Administración qué dato corresponde a la estadía real. No se cambió ningún dato ni cobro.');return false;}if((r.creditoCxc||habMitadACxc(r))&&!cxcCuentaDeHabCobro(r)){alert('Hab. '+r.num+': el vínculo CXC no corresponde a la estadía actual. Requiere revisión antes de agregar o quitar cargos.');return false;}return true;}
+function pfGuardEstadia(r){if(!r)return true;if(r.estado==='ocupada'&&!pfValidarNoches(nocheInicioISO(r),r.salida,r.noches)){alert('Hab. '+r.num+': entrada '+entradaISO(r)+', salida '+r.salida+', noches guardadas '+r.noches+'. Entre esas fechas hay '+nochesEntreISO(nocheInicioISO(r),r.salida)+' noche(s). Confirma con Administración qué dato corresponde a la estadía real. No se cambió ningún dato ni cobro.');return false;}if((r.creditoCxc||habMitadACxc(r))&&!cxcCuentaDeHabCobro(r)){alert('Hab. '+r.num+': el vínculo CXC no corresponde a la estadía actual. Requiere revisión antes de agregar o quitar cargos.');return false;}return true;}
 function pfEnvolver(nombre,validar){var f=window[nombre];if(typeof f!=='function')return;window[nombre]=function(){var args=arguments,key=(PF_MODAL||'directo')+'|'+nombre,btn=Array.from(args).find(function(x){return x&&x.tagName==='BUTTON';});
  if(PF_USED[key]){procesoListo(btn);return;}
  if(validar&&!validar.apply(null,args)){procesoListo(btn);return;}
@@ -18770,7 +18772,7 @@ function pfEnvolver(nombre,validar){var f=window[nombre];if(typeof f!=='function
 pfEnvolver('cobrarAnticipoConfirm');pfEnvolver('cxcAbonarConfirm');pfEnvolver('cxcAgregarCargoConfirm');
 pfEnvolver('guardarPagoManual');pfEnvolver('cobrarYCheckout');pfEnvolver('csPagoConfirm');pfEnvolver('csGuardarConfirm');pfEnvolver('csAnularPago');
 pfEnvolver('guardarReserva',function(){var e=(document.getElementById('res-entrada')||{}).value,s=(document.getElementById('res-salida')||{}).value;if(!pfFechaValida(e)||!pfFechaValida(s)||nochesEntreISO(e,s)<1){alert('Revisa las fechas de llegada y salida de la reserva.');return false;}return true;});
-pfEnvolver('checkin',function(num){var n=Number((document.getElementById('m-noches')||{}).value),sal=(document.getElementById('m-salida')||{}).value||fechaSalidaAuto(n);if(!pfValidarNoches(hoyISO(),sal,n)){alert('La salida debe corresponder a la entrada más las noches indicadas. Revisa antes de hacer check-in.');return false;}return true;});
+pfEnvolver('checkin',function(num){var n=Number((document.getElementById('m-noches')||{}).value),sal=(document.getElementById('m-salida')||{}).value||fechaSalidaAuto(n);if(!pfValidarNoches(noche219BaseForm('m'),sal,n)){alert('La salida debe corresponder a la entrada más las noches indicadas. Revisa antes de hacer check-in.');return false;}return true;});
 pfEnvolver('confirmarCheckinReserva',function(loc){var r=reservas().find(function(x){return x.loc===loc;}),n=Number((document.getElementById('cr-noches')||{}).value);if(r&&(!pfFechaValida(r.fechaEntrada)||!pfFechaValida(r.fechaSalida)||diffNoches(r.fechaEntrada,r.fechaSalida)<1||!Number.isInteger(n)||n<1)){alert('Revisa las fechas de la reserva antes de ingresar.');return false;}return true;});
 pfEnvolver('extenderEstadiaConfirm',function(num){return pfGuardEstadia(findRoom(num))&&pfGuardEstadia(cuentaRaizDe(num)||findRoom(num));});
 pfEnvolver('quitarNochesConfirm',function(num){return pfGuardEstadia(findRoom(num))&&pfGuardEstadia(cuentaRaizDe(num)||findRoom(num));});
@@ -18810,13 +18812,13 @@ function svQuitarCalculo(r,q){
  // authorizes cash. Separate consumption receipts cannot enlarge this surplus.
  var seen={},cons=0;cargosDe(r).forEach(function(c){if(!c||c.anulado||c.anulada||csEnCxc(c))return;var key=c.id||JSON.stringify(c);if(seen[key])return;seen[key]=true;cons+=Number(c.montoUsd||0);});cons=svCent(cons);
  var paid=svCent((r.abonos||[]).reduce(function(v,a){return v+scAbonoOriginal(a,r);},0));
- return {noches:nuevo,antes:before,despues:after,consumos:cons,pagado:paid,sobra:Math.max(0,svCent(paid-after-cons)),tramos:tr,salida:salidaPorNoches(entradaISO(r),nuevo)};
+ return {noches:nuevo,antes:before,despues:after,consumos:cons,pagado:paid,sobra:Math.max(0,svCent(paid-after-cons)),tramos:tr,salida:salidaPorNoches(nocheInicioISO(r),nuevo)};
 }
 function svValidarLote(B){
  if(!B.vals.rooms)return;var old=pfDBGet('rooms',[]);
  B.vals.rooms.forEach(function(r){var prev=old.find(function(q){return Number(q.num)===Number(r.num);});if(r.estado!=='ocupada')return;
- var changed=!prev||prev.estado!=='ocupada'||['noches','salida','checkin'].some(function(k){return String(prev[k])!==String(r[k]);});
- if(changed&&(!pfValidarNoches(entradaISO(r),r.salida,r.noches)||(tramosActivos(r).length&&Number(nochesHab(r))!==Number(r.noches))))throw Error('No se guardó: entrada, salida y noches de la Hab. '+r.num+' no coinciden.');
+ var changed=!prev||prev.estado!=='ocupada'||['noches','salida','checkin','nocheInicio219','reglaNoche219'].some(function(k){return String(prev[k])!==String(r[k]);});
+ if(changed&&(!pfValidarNoches(nocheInicioISO(r),r.salida,r.noches)||(tramosActivos(r).length&&Number(nochesHab(r))!==Number(r.noches))))throw Error('No se guardó: entrada, salida y noches de la Hab. '+r.num+' no coinciden.');
  });
 }
 // Return-valued union calls fail atomically even when their caller catches errors.
@@ -19045,23 +19047,24 @@ function upMayor215(a,b){a=upVersion215(a);b=upVersion215(b);if(!a||!b)return fa
 function upBase215(){return new URL('./',location.href);}
 function upUrl215(name){var u=new URL(name,upBase215());u.searchParams.set('_release_check',Date.now());return u;}
 async function upFetch215(url){var ctrl=new AbortController(),t=setTimeout(function(){ctrl.abort();},10000);try{var r=await fetch(String(url),{cache:'no-store',credentials:'same-origin',signal:ctrl.signal});if(!r.ok)throw Error('No se pudo consultar la publicación.');return r;}finally{clearTimeout(t);}}
-function upModal215(){var m=document.getElementById('modal-bg');return !!(m&&m.style.display!=='none'&&m.style.display!==''&&getComputedStyle(m).display!=='none');}
-function upForm215(){var activo=document.activeElement;if(activo&&activo.matches('input,textarea,select')&&!upIgnorar215(activo))return true;for(var pair of UP215.dirty){var el=pair[0];if(!el.isConnected){UP215.dirty.delete(el);continue;}if(upValor215(el)!==pair[1])return true;}return false;}
+function upModal215(){return upVisible218(document.getElementById('modal-bg'));}
+
 function upIgnorar215(el){return !!(el.matches('[data-res-fecha215],[data-res-tipo215],#res-buscar')||el.closest('#up-banner215')||/buscar|filtro|search/i.test(el.id||''));}
-function upValor215(el){return el.type==='checkbox'||el.type==='radio'?String(el.checked):el.value;}
+function upValor215(el){if(el.type==='checkbox'||el.type==='radio')return String(el.checked);return typeof campoEnMayuscula==='function'&&campoEnMayuscula(el)?mayusculasYa(el.value):el.value;}
 document.addEventListener('focusin',function(e){if(e.target.matches('input,textarea,select')&&!upIgnorar215(e.target)&&!UP215.dirty.has(e.target))UP215.dirty.set(e.target,upValor215(e.target));});
 document.addEventListener('input',function(e){if(e.target.matches('input,textarea,select')&&!upIgnorar215(e.target)&&!UP215.dirty.has(e.target))UP215.dirty.set(e.target,'__cambio_no_guardado__');upPintar215();});
 function upPendientes215(){return _pendGet().filter(function(k){return k!=='presencia'&&SYNC_KEYS.includes(k);});}
-function upOperacion215(){return !!(upModal215()||upForm215()||(typeof PF_BATCH!=='undefined'&&PF_BATCH)||(typeof PF_ACTION!=='undefined'&&PF_ACTION)||window._pagoOkFn);}
+
 function upBloqueo215(){if(UP215.locked&&UP215.release&&UP215.release.obligatoria)return true;if(!UP215.release||!UP215.release.obligatoria||upOperacion215()||upPendientes215().length||CLOUD._flushing||UP215.busy)return false;UP215.locked=true;return true;}
 function upHuella215(){return JSON.stringify(SYNC_KEYS.filter(function(k){return k!=='presencia';}).map(function(k){return [k,lsGet(k)];}));}
 function upBanner215(){var b=document.getElementById('up-banner215');if(!b){b=document.createElement('section');b.id='up-banner215';b.setAttribute('role','status');b.setAttribute('aria-live','polite');var top=document.querySelector('#view-app .topbar');if(top)top.insertAdjacentElement('afterend',b);else document.body.prepend(b);}return b;}
 function upPintar215(){
+ if(UP215.operationNotice218&&!upOperacion215()){UP215.notice='';UP215.operationNotice218=false;}
  var b=upBanner215(),r=UP215.release;if(!r&&!UP215.notice){b.hidden=true;document.documentElement.style.setProperty('--up-height215','0px');return;}b.hidden=false;
  var top=document.querySelector('#view-app .topbar');if(top)document.documentElement.style.setProperty('--up-header215',top.getBoundingClientRect().height+'px');
  var pending=upPendientes215().length,bloqueo=upBloqueo215(),espera=pending||upOperacion215(),color=pending?'waiting':(bloqueo?'mandatory':'');
  var titulo=r?(bloqueo?'Debes actualizar para iniciar nuevas operaciones':'Nueva versión disponible: '+r.version):'Estado de actualización';
- var texto=UP215.notice||(pending?'Hay cambios pendientes de subir. Mantén este equipo conectado; no borres los datos del navegador.':(upOperacion215()?'Termina y guarda el formulario o la operación abierta antes de actualizar.':(bloqueo?'Una corrección importante requiere la versión nueva. Tus datos locales se conservarán.':'Actualiza para usar las últimas mejoras y correcciones.')));
+ var texto=UP215.notice||(pending?'Hay cambios pendientes de subir. Mantén este equipo conectado; no borres los datos del navegador.':(upOperacion215()?upMotivo218():(bloqueo?'Una corrección importante requiere la versión nueva. Tus datos locales se conservarán.':'Actualiza para usar las últimas mejoras y correcciones.')));
  b.className='up-banner215 '+color;b.innerHTML='<div class="up-icon215" aria-hidden="true">'+(pending?'⋯':(bloqueo?'!':'↻'))+'</div><div class="up-content215"><strong>'+esc(titulo)+'</strong><p>'+esc(texto)+'</p><small>Versión actual: '+esc(APP_VERSION)+(r?' · Publicada: '+esc(r.version):'')+'</small></div>'+(r?'<button type="button" class="btn-primary" data-up-update215 '+(UP215.busy?'disabled':'')+'>'+(UP215.busy?'Comprobando…':(pending?'Sincronizar y actualizar':'Actualizar a '+esc(r.version)))+'</button>':'');document.documentElement.style.setProperty('--up-height215',b.getBoundingClientRect().height+'px');
 }
 window.addEventListener('resize',function(){upPintar215();});
@@ -19076,7 +19079,8 @@ async function upRevisar215(force){
 }
 async function upActualizar215(){
  if(UP215.busy)return;
- if(upOperacion215()){UP215.notice='Termina y guarda la operación o formulario abierto. Después pulsa actualizar; no se recargó la app.';upPintar215();return;}
+ if(upOperacion215()){UP215.operationNotice218=true;UP215.notice=upMotivo218()+' No se recargó la app.';upPintar215();return;}
+ UP215.operationNotice218=false;
  if(!UP215.release){await upRevisar215(true);if(!UP215.release)return;}
  if(navigator.onLine===false){UP215.notice='Sin conexión. Tus datos siguen en este equipo; vuelve a conectar para actualizar.';upPintar215();return;}
  UP215.busy=true;UP215.notice='Verificando la publicación y protegiendo tus cambios…';upPintar215();
@@ -19108,6 +19112,31 @@ var upRender215=render;render=function(){var out=upRender215.apply(this,argument
 
 
 document.addEventListener('click',function(ev){if(ev.target.closest('[data-up-version215]')){cerrarModal();upRevisar215(true);}});
+/* v2.18 · Ciclo de vida de formularios y confirmaciones de actualización. */
+function upVisible218(el){if(!el||!el.isConnected)return false;let cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'&&!!el.getClientRects().length;}
+function upDepurar218(){let cerrado=!upModal215();for(let [el] of UP215.dirty){let acceso=el.closest('#view-login,#lic-gate');if(!el.isConnected||cerrado&&el.closest('#modal-bg')||acceso&&!upVisible218(acceso))UP215.dirty.delete(el);}/* Una confirmación de pago solo es válida dentro de su ventana abierta. */if(cerrado&&window._pagoOkFn)window._pagoOkFn=null;}
+function upCampoNombre218(el){if(!el)return '';let n=el.getAttribute('aria-label')||'',wrap=el.closest('.field'),label=wrap&&wrap.querySelector('label');if(!n&&label)n=label.textContent;if(!n&&el.labels&&el.labels.length)n=el.labels[0].textContent;return String(n).trim().replace(/\s+/g,' ').slice(0,70);}
+function upCampoPendiente218(){upDepurar218();let activo=document.activeElement;if(activo&&activo.matches('input,textarea,select')&&!upIgnorar215(activo)&&upVisible218(activo))return activo;for(let [el,antes] of UP215.dirty){if(upValor215(el)!==antes)return el;}return null;}
+function upMotivo218(){upDepurar218();if(typeof PF_BATCH!=='undefined'&&PF_BATCH||typeof PF_ACTION!=='undefined'&&PF_ACTION)return 'Hay una operación en proceso en esta pestaña. Espera a que termine antes de actualizar.';if(upModal215())return window._pagoOkFn?'Tienes una confirmación de cobro abierta en esta pestaña. Confirma o cancela el cobro antes de actualizar.':'Tienes una ventana abierta en esta pestaña. Termina y guarda la operación, o ciérrala con Cancelar antes de actualizar.';let campo=upCampoPendiente218();if(campo){let n=upCampoNombre218(campo);return 'Hay un campo abierto o modificado sin guardar en esta pestaña'+(n?' («'+n+'»)':'')+'. Termina la edición y guarda, o cancela el formulario antes de actualizar.';}return '';}
+function upForm215(){return !!upCampoPendiente218();}
+function upOperacion215(){return !!upMotivo218();}
+/* No limpiar formularios por guardar cualquier dato: eso ocultaría cambios reales. */
+var upCerrarModal218=cerrarModal;
+cerrarModal=function(){let out=upCerrarModal218.apply(this,arguments);if(!upModal215()){window._pagoOkFn=null;upDepurar218();}if(UP215.operationNotice218&&!upOperacion215()){UP215.notice='';UP215.operationNotice218=false;}upPintar215();return out;};
+
+/* v2.19 · Fecha real de llegada separada de la noche hotelera. Solo nuevos ingresos. */
+function noche219Contexto(ts){ts=ts||new Date().toISOString();let d=new Date(ts);if(isNaN(d.getTime()))throw Error('No se pudo comprobar la hora de llegada');let p=new Intl.DateTimeFormat('en',{timeZone:'America/Caracas',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d),o={};p.forEach(x=>o[x.type]=x.value);let real=o.year+'-'+o.month+'-'+o.day,h=Number(o.hour),base=h<12?sumarDiasISO(real,-1):real;return {base:base,real:real,hora:o.hour+':'+o.minute,tipo:h<12?'anterior':h<15?'anticipada':'normal',ts:ts};}
+function nocheInicioISO(r){return r&&r.reglaNoche219===true&&pfFechaValida(r.nocheInicio219)?r.nocheInicio219:entradaISO(r);}
+function noche219Campos(c){return {reglaNoche219:true,nocheInicio219:c.base,llegadaReal219:c.ts,entradaAnticipada219:c.tipo==='anticipada',salidaHora219:'12:00'};}
+function noche219BaseForm(prefix){let el=document.getElementById(prefix+'-noche219');return el&&pfFechaValida(el.value)?el.value:noche219Contexto().base;}
+function noche219Texto(c,n){let sal=salidaPorNoches(c.base,n),s='Llegada real: '+fechaDDMMYYYY(c.real)+' a las '+c.hora+' (hora de Venezuela). ';s+='Noche inicial: '+fechaDDMMYYYY(c.base)+'. Salida prevista: '+fechaDDMMYYYY(sal)+' a las 12:00 del mediodía. ';if(c.tipo==='anterior')s+='Antes del mediodía se cobra desde la noche anterior. '+(sal===c.real?'⚠️ La salida es HOY al mediodía. Si desea quedarse hasta mañana, debe indicar 2 noches.':'');if(c.tipo==='anticipada')s+='Entrada anticipada: horario normal de entrada 3:00 p. m. Solo con habitación libre y lista; no se agrega un cargo automático.';return s;}
+function noche219Preparar(prefix,n){let c=noche219Contexto(),shown=document.getElementById(prefix+'-noche219');if(!Number.isInteger(Number(n))||Number(n)<1){alert('Indica una cantidad entera de noches, de 1 en adelante.');return null;}if(shown&&shown.value!==c.base){alert('Cambió el día hotelero mientras el formulario estaba abierto. No se ingresó nadie. Cierra y abre Check-in para revisar la salida.');return null;}if(c.tipo==='anterior'&&Number(n)===1&&!confirm(noche219Texto(c,1)+'\n\n¿Confirmar una noche con salida hoy a las 12 del mediodía?'))return null;return c;}
+function noche219Pintar(prefix){let nEl=document.getElementById(prefix+'-noches');if(!nEl)return;let box=document.getElementById(prefix+'-aviso-noche219'),stamp=document.getElementById(prefix+'-noche219'),c=noche219Contexto();if(stamp)c.base=stamp.value;let n=Number(nEl.value)||1;let out=document.getElementById(prefix==='m'?'m-salida':'cr-salida219');if(out)out.value=salidaPorNoches(c.base,n);if(box)box.textContent=noche219Texto(c,n);}
+/* El formulario muestra las fechas antes de guardar, sin insertar eventos inline. */
+var noche219ShowModal=showModal;
+showModal=function(html){let out=noche219ShowModal.apply(this,arguments);let prefix=document.getElementById('m-noches')?'m':document.getElementById('cr-noches')?'cr':null;if(!prefix)return out;let c=noche219Contexto(),nEl=document.getElementById(prefix+'-noches'),stamp=document.createElement('input');stamp.type='hidden';stamp.id=prefix+'-noche219';stamp.value=c.base;nEl.insertAdjacentElement('afterend',stamp);let box=document.createElement('div');box.id=prefix+'-aviso-noche219';box.setAttribute('role','status');box.style.cssText='background:#fff8e1;color:#795800;border:1px solid #e7c46a;border-radius:10px;padding:12px;font-size:13px;line-height:1.6;margin:10px 0';nEl.closest('.field')?nEl.closest('.field').insertAdjacentElement('afterend',box):nEl.parentElement.insertAdjacentElement('afterend',box);if(prefix==='cr'){let r=RP207_MODAL&&reservas().find(x=>x.loc===RP207_MODAL.loc);if(r)nEl.value=String(Math.max(1,diffNoches(c.base,r.fechaSalida)));let sal=document.createElement('input');sal.id='cr-salida219';sal.type='date';sal.readOnly=true;sal.setAttribute('aria-label','Salida prevista a las 12 del mediodía');box.insertAdjacentElement('afterend',sal);}noche219Pintar(prefix);return out;};
+document.addEventListener('input',function(e){if(e.target.id==='m-noches')noche219Pintar('m');if(e.target.id==='cr-noches')noche219Pintar('cr');});
+
 </script>
 </body>
 </html>
