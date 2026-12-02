@@ -460,7 +460,7 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.19 · 29/11/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.23 · 02/12/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
@@ -571,7 +571,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.22 · 01/12/2026';
+const APP_VERSION = 'v2.23 · 02/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -15965,80 +15965,17 @@ if('serviceWorker' in navigator){
   if(esIOS() && !yaInstalada()) mostrarBotonInstalar(true);
 }
 
-/* ================= PASAR LOS DATOS VIEJOS AL NEGOCIO =================
-   Antes de la separacion, los datos se guardaban sin etiqueta (por ejemplo
-   'reservas'). Aqui se copian UNA sola vez a la etiqueta del negocio
-   ('CODIGO|reservas'), en este equipo y en la nube. No se borra nada hasta
-   comprobar que la copia quedo completa. */
+/* ================= MIGRACION ANTIGUA DETENIDA · v2.23 =================
+   Los datos sin etiqueta requieren revision y autorizacion independiente.
+   No se copian, fusionan ni eliminan datos locales o de nube automaticamente.
+   Se conservan las funciones para compatibilidad con los puntos de arranque.
+   No se escriben marcas de migracion: una futura herramienta explicitamente
+   autorizada podra revisar los originales sin fingir una migracion completada. */
 function migrarDatosViejos(){
-  if(!TEN) return;
-  try{
-    var duenio=localStorage.getItem('hotel__tenDatos');
-    if(duenio && duenio!==TEN) return;            /* esos datos son de otro negocio */
-    if(duenio===TEN && localStorage.getItem(tenKey('__migLocal'))) return;
-    var copiados=0;
-    for(var i=0;i<SYNC_KEYS.length;i++){
-      var k=SYNC_KEYS[i];
-      var viejo=localStorage.getItem('hotel_'+k);
-      if(viejo===null) continue;
-      var actual=localStorage.getItem(tenKey(k));
-      if(actual===null){ localStorage.setItem(tenKey(k), viejo); copiados++; continue; }
-      /* La lista de usuarios puede haberse creado sola antes de migrar
-         (por ejemplo, el usuario de vigilancia). No se pisa: se fusiona,
-         para que las cuentas reales del hotel nunca se pierdan. */
-      if(k==='users'){
-        try{
-          var viejos=JSON.parse(viejo)||[], ahora=JSON.parse(actual)||[];
-          if(viejos.length && ahora.length){
-            var nombres={}; ahora.forEach(function(u){ if(u&&u.user) nombres[String(u.user).toLowerCase()]=1; });
-            var agregados=0;
-            viejos.forEach(function(u){ if(u&&u.user && !nombres[String(u.user).toLowerCase()]){ ahora.push(u); agregados++; } });
-            if(agregados){ localStorage.setItem(tenKey(k), JSON.stringify(ahora)); copiados++; }
-          }
-        }catch(e){}
-      }
-    }
-    localStorage.setItem(tenKey('__migLocal'), String(copiados));
-    if(!duenio) localStorage.setItem('hotel__tenDatos', TEN);
-  }catch(e){}
+  return {estado:'revision_manual_requerida', cambios:0};
 }
 async function migrarNubeVieja(){
-  if(!TEN) return;
-  try{ if(lsGet('__migNube')) return; }catch(e){}
-  /* Solo el equipo que YA tenia la app (con datos viejos sin etiqueta) puede
-     reclamar lo viejo de la nube. Un equipo nuevo de otro negocio nunca lo toca. */
-  try{
-    var tenia=false;
-    for(var i=0;i<SYNC_KEYS.length;i++){ if(localStorage.getItem('hotel_'+SYNC_KEYS[i])!==null){ tenia=true; break; } }
-    if(!tenia){ lsSet('__migNube','equipo_nuevo'); return; }
-  }catch(e){}
-  var lista=SYNC_KEYS.map(encodeURIComponent).join(',');
-  try{
-    await CLOUD.ensureAuth();
-    var r=await fetch(SB_URL+'/rest/v1/estado_app?select=clave,valor&clave=in.('+lista+')',{headers:CLOUD._h()});
-    if(!r.ok) return;
-    var olds=await r.json();
-    if(!Array.isArray(olds) || !olds.length){ lsSet('__migNube','vacio'); return; }
-    var faltan=0;
-    for(var i=0;i<olds.length;i++){
-      var row=olds[i];
-      if(!row || SYNC_KEYS.indexOf(String(row.clave))<0) continue;
-      var q=await fetch(SB_URL+'/rest/v1/estado_app?select=clave&clave=eq.'+encodeURIComponent(claveNube(row.clave)),{headers:CLOUD._h()});
-      var ya=[]; try{ ya=await q.json(); }catch(e){ ya=[]; }
-      if(Array.isArray(ya) && ya.length) continue;             /* ya estaba copiada */
-      var up=await fetch(SB_URL+'/rest/v1/estado_app?on_conflict=clave',{method:'POST',
-        headers:CLOUD._h({'Prefer':'resolution=merge-duplicates,return=minimal'}),
-        body:JSON.stringify({clave:claveNube(row.clave),valor:row.valor,actualizado:new Date().toISOString()})});
-      if(!up.ok) faltan++;
-    }
-    if(faltan) return;                                         /* no se borra nada */
-    var quedan=await fetch(SB_URL+'/rest/v1/estado_app?select=clave&clave=in.('+lista+')',{headers:CLOUD._h()});
-    var arrQ=[]; try{ arrQ=await quedan.json(); }catch(e){ arrQ=[]; }
-    if(Array.isArray(arrQ) && arrQ.length===olds.length){
-      await fetch(SB_URL+'/rest/v1/estado_app?clave=in.('+lista+')',{method:'DELETE',headers:CLOUD._h({'Prefer':'return=minimal'})});
-      lsSet('__migNube','1');
-    }
-  }catch(e){}
+  return {estado:'revision_manual_requerida', cambios:0};
 }
 
 async function bootstrap(){
