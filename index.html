@@ -432,6 +432,8 @@ body.consulta .topbar{top:38px}
     <div class="field"><label>Contraseña</label><input id="in-pass" type="password" autocomplete="current-password" placeholder="••••"></div>
     <button class="btn-primary" onclick="login()">Entrar</button>
     <div class="login-err" id="login-err"></div>
+    <button type="button" class="btn-ghost" id="servidor-check-btn" data-comprobar-servidor="1">Comprobar acceso seguro del servidor</button>
+    <div id="servidor-check-result" role="status" aria-live="polite" style="font-size:13px;margin-top:10px;white-space:normal"></div>
     <div class="hint" id="login-hint"></div>
   </div>
 </div>
@@ -571,7 +573,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.23 · 02/12/2026';
+const APP_VERSION = 'v2.23.1 · 04/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -1128,6 +1130,64 @@ function mayusculasAntesDeGuardar(){
   try{ mayusculasEnTodo(document.getElementById('modal')); }catch(e){}
   try{ mayusculasEnTodo(document.getElementById('content')); }catch(e){}
 }
+
+/* Comprobación aislada: no cambia DB, TEN, CLOUD, sesiones locales ni pendientes. */
+async function comprobarServidorNegocio(opts){
+ const base=opts.base.replace(/\/+$/,'');
+ if(!/^https:\/\//.test(base))throw Error('La conexión debe ser HTTPS.');
+ const request=async(path,method,body,token)=>{
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),20000);
+  try{
+   const response=await opts.fetch(base+'/'+path,{method,redirect:'error',signal:ctrl.signal,
+    headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})});
+   const data=await response.json();
+   if(!response.ok||data.ok!==true){
+    const messages={access_denied:'El servidor no autorizó la entrada. Revisa licencia, usuario y contraseña; el usuario puede no estar todavía en la nube.',
+     origin_denied:'El servidor no permite la dirección de esta página.',rate_limited:'Demasiados intentos. Espera unos minutos.',
+     session_invalid:'La sesión de comprobación dejó de ser válida.',session_expired:'La sesión de comprobación venció.'};
+    throw Error(messages[data.error]||'El servidor no pudo completar la comprobación.');
+   }
+   return data;
+  }finally{clearTimeout(t);}
+ };
+ let login=null;
+ try{
+  login=await request('login','POST',{codigo:opts.codigo,usuario:opts.usuario,password:opts.password});
+  if(!/^[a-f0-9]{64}$/.test(login.access_token||'')||!/^[a-f0-9]{64}$/.test(login.refresh_token||''))throw Error('Respuesta de sesión no válida.');
+  const me=await request('me','GET',null,login.access_token);
+  if(me.codigo!==opts.codigo||me.usuario!==opts.usuario)throw Error('La respuesta no coincide con el negocio y usuario solicitados.');
+  const data=await request('download','POST',{cajas:['rooms']},login.access_token);
+  if(data.codigo!==opts.codigo||!Array.isArray(data.filas))throw Error('La descarga no corresponde al negocio solicitado.');
+  const roomRows=data.filas.filter(x=>x.caja==='rooms');
+  const rooms=roomRows.length===1&&Array.isArray(roomRows[0].valor)?roomRows[0].valor:null;
+  return {negocio:me.negocio,codigo:me.codigo,usuario:me.usuario,rol:me.rol,
+   habitacionesNube:rooms?rooms.length:null};
+ }finally{
+  if(login&&/^[a-f0-9]{64}$/.test(login.refresh_token||'')){
+   try{await request('logout','POST',null,login.refresh_token);}catch{/* Sesión temporal caduca; no se guarda token. */}
+  }
+ }
+}
+let comprobacionNegocioOcupada=false;
+async function ejecutarComprobacionNegocio(){
+ if(comprobacionNegocioOcupada)return;
+ const output=document.getElementById('servidor-check-result');
+ const button=document.getElementById('servidor-check-btn');
+ const code=String(TEN||'').toUpperCase();
+ const user=document.getElementById('in-user').value.trim().toLowerCase();
+ const field=document.getElementById('in-pass');const pass=field.value;
+ if(!code||!user||!pass){output.textContent='Usa la licencia guardada y escribe usuario y contraseña para comprobar el servidor.';return;}
+ comprobacionNegocioOcupada=true;button.disabled=true;
+ output.textContent='Comprobando acceso y lectura de habitaciones. No se subirán datos…';
+ try{
+  const result=await comprobarServidorNegocio({base:SB_URL+'/functions/v1/web-access',codigo:code,usuario:user,password:pass,fetch:window.fetch.bind(window)});
+  const local=DB.get('rooms',[]);
+  output.textContent='Acceso seguro confirmado para '+result.negocio+' ('+result.codigo+'), usuario '+result.usuario+'. Habitaciones en nube: '+(result.habitacionesNube===null?'sin lista disponible':result.habitacionesNube)+'. En este equipo: '+(Array.isArray(local)?local.length:'lista no válida')+'. No se copiaron ni subieron datos. Esto no confirma todavía la sincronización completa.';
+ }catch(e){output.textContent=e&&e.message?e.message:'No se pudo conectar al servidor. No se modificaron datos.';}
+ finally{field.value='';button.disabled=false;comprobacionNegocioOcupada=false;}
+}
+document.addEventListener('click',function(event){if(event.target.closest('[data-comprobar-servidor]'))ejecutarComprobacionNegocio();});
 
 /* ====== SESIÓN / LOGIN ====== */
 async function login(){
