@@ -571,7 +571,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.25 · 05/12/2026';
+const APP_VERSION = 'v2.26 · 05/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -9324,36 +9324,15 @@ function polTituloTexto(){
 }
 function mesFechaTxt(iso){ return fechaDDMMYYYY(iso); }
 
+function lxCartaEstilo(){
+ return '@page{size:letter portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}body{font-family:"Courier New",Courier,monospace;font-size:14pt;line-height:1.22;font-weight:400}h1{font-size:17pt;line-height:1.15;text-align:center;margin:0 0 5mm;font-weight:700;overflow-wrap:anywhere}h2{font-size:16pt;line-height:1.2;margin:0 0 4mm;text-align:center}p{margin:0 0 2.5mm}b,strong{font-weight:700}.lx-meta{border-top:1.2pt solid #000;border-bottom:1.2pt solid #000;padding:3mm 0;margin-bottom:4mm}.lx-registro{break-inside:avoid;page-break-inside:avoid;border-bottom:1.2pt solid #000;padding:3mm 0;margin:0;overflow-wrap:anywhere;white-space:normal}.lx-registro p:last-child{margin-bottom:0}.lx-firmas{display:flex;gap:12mm;margin-top:14mm;break-inside:avoid;page-break-inside:avoid}.lx-firma{flex:1;border-top:1.2pt solid #000;padding-top:3mm;text-align:center;font-size:14pt}.lx-indice{font-weight:700}span{white-space:normal} @media screen{body{max-width:191.9mm;margin:12mm auto;padding:0 4mm}}@media print{html,body{width:auto;max-width:none}body{margin:0;padding:0;color:#000;background:#fff}*{color:#000!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important}}';
+}
 function imprimirPolicial(){
-  const filas = polRegistros();
-  if(!filas.length){ alert('No hay huéspedes para imprimir en ese período.'); return; }
-  let rows='';
-  const incPais = false; // el país NO se muestra en ningún reporte; solo sirve internamente para filtrar extranjeros
-  filas.forEach(f=>{
-    rows += '<div class="fila">';
-    rows += '<span class="c-nom">'+(f.ac?('&nbsp;&nbsp;↳ '+esc(f.nom||'—')+' (Acomp.)'):esc(f.nom||'—'))+'</span>';
-    rows += '<span class="c-doc">'+esc(f.doc||'—')+'</span>';
-    rows += '<span class="c-ed">'+esc(f.edad||'—')+'</span>';
-    rows += '<span class="c-ec">'+esc(f.ec?estadoCivilABR(f.ec):'—')+'</span>';
-    rows += '<span class="c-prof">'+esc(f.prof||'—')+'</span>';
-    rows += '<span class="c-proc">'+esc(f.proc||'—')+'</span>';
-    rows += '<span class="c-dest">'+esc(f.dest||'—')+'</span>';
-    if(incPais) rows += '<span class="c-pais">'+esc(f.pais||'—')+'</span>';
-    rows += '<span class="c-ent">'+esc(f.entrada?_polDiaFmt(f.entrada):_polDiaFmt(f.dia))+'</span>';
-    rows += '<span class="c-sal">'+esc(f.salida?_polDiaFmt(f.salida):'—')+'</span>';
-    rows += '<span class="c-hab">'+esc(f.hab||'—')+'</span>';
-    rows += '</div>';
-  });
-  let html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte policial</title>';
-  html+='<style>@page{size:letter portrait;margin:8mm}*{font-family:"Courier New",monospace;box-sizing:border-box}body{margin:0;padding:0;color:#000;font-size:10px}h1{font-size:13px;margin:0;text-align:center;text-transform:uppercase;font-weight:bold}.sub{font-size:10px;text-align:center;margin:2px 0 6px}table.descr{width:100%;border:1px solid #000;border-collapse:collapse;margin-bottom:8px}table.descr td{border:1px solid #000;padding:3px 6px;font-size:9px;line-height:1.5}.cab{display:flex;font-weight:bold;border-bottom:1px solid #000;padding:2px 0;margin-bottom:2px}.fila{display:flex;padding:1px 0;page-break-inside:avoid}.fila:nth-child(odd){background:#f4f4f4}.cab span,.fila span{overflow:hidden;white-space:nowrap;padding-right:4px}'+(incPais?'.c-nom{flex:1 1 18%}.c-doc{flex:0 0 13%}.c-ed{flex:0 0 5%}.c-ec{flex:0 0 5%}.c-prof{flex:1 1 12%}.c-proc{flex:1 1 10%}.c-dest{flex:1 1 10%}.c-pais{flex:1 1 9%}.c-ent{flex:0 0 9%}.c-sal{flex:0 0 9%}.c-hab{flex:0 0 5%}':'.c-nom{flex:1 1 20%}.c-doc{flex:0 0 14%}.c-ed{flex:0 0 5%}.c-ec{flex:0 0 5%}.c-prof{flex:1 1 15%}.c-proc{flex:1 1 12%}.c-dest{flex:1 1 12%}.c-ent{flex:0 0 10%}.c-sal{flex:0 0 10%}.c-hab{flex:0 0 5%}')+'.firmas{display:flex;gap:30px;margin-top:30px}.firma{flex:1;border-top:1px solid #000;padding-top:4px;font-size:9px;text-align:center}@media print{body{padding:0}.fila:nth-child(odd){background:none}}</style></head><body>';
-  html+='<h1>'+esc(hotelNombre())+'</h1>';
-  html+='<div class="sub">'+(polSoloAcomp?'REPORTE DE ACOMPAÑANTES':(polSoloExtr?'REPORTE DE HUÉSPEDES EXTRANJEROS':((polFiltro==='salida'||polFiltro==='rango')?'REPORTE DE SALIDAS DE HUÉSPEDES':'REPORTE DE HUÉSPEDES')))+' · '+esc(polTituloTexto())+'</div>';
-  html+='<table class="descr"><tr><td><b>Período:</b> '+esc(polTituloTexto())+'</td><td><b>'+(polFiltro==='salida'||polFiltro==='rango'?'Huéspedes que salieron:':'Huéspedes registrados:')+' '+filas.length+'</td></tr><tr><td colspan="2"><b>'+(polFiltro==='salida'||polFiltro==='rango'?'Salidas de huéspedes del hotel':'Detalle de los huéspedes que entraron al hotel')+'</b> (fecha de salida, apellidos y nombres, documento, edad, estado civil, profesión, procedencia, destino, fecha de entrada y habitación). Generado: '+esc(new Date().toLocaleString('es-VE'))+'</td></tr></table>';
-  html+='<div class="cab"><span class="c-nom">Apellidos y nombres</span><span class="c-doc">Cédula</span><span class="c-ed">Edad</span><span class="c-ec">E. civ.</span><span class="c-prof">Profesión u oficio</span><span class="c-proc">Procedencia</span><span class="c-dest">Destino</span>'+(incPais?'<span class="c-pais">País</span>':'')+'<span class="c-ent">Entrada</span><span class="c-sal">Salida</span><span class="c-hab">Hab.</span></div>';
-  html+=rows;
-  html+='<div class="firmas"><div class="firma">Recepción</div><div class="firma">Revisado por</div></div>';
-  html+='</body></html>';
-  return imprimirHTML(html);
+ const filas=polRegistros();if(!filas.length){alert('No hay huéspedes para imprimir en ese período.');return;}
+ const titulo=polSoloAcomp?'REPORTE DE ACOMPAÑANTES':polSoloExtr?'REPORTE DE HUÉSPEDES EXTRANJEROS':(polFiltro==='salida'||polFiltro==='rango')?'REPORTE DE SALIDAS DE HUÉSPEDES':'REPORTE DE HUÉSPEDES';
+ let h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte policial</title><style>'+lxCartaEstilo()+'</style></head><body data-lx-formato="policial"><h1>'+esc(hotelNombre())+'</h1><h2>'+esc(titulo)+'</h2><section class="lx-meta"><p><b>Período:</b> '+esc(polTituloTexto())+'</p><p><b>'+(polFiltro==='salida'||polFiltro==='rango'?'Huéspedes que salieron:':'Huéspedes registrados:')+'</b> '+filas.length+'</p><p><b>Generado:</b> '+esc(new Date().toLocaleString('es-VE'))+'</p></section>';
+ filas.forEach(function(f,i){h+='<section class="lx-registro" data-lx-persona="'+i+'"><p><span class="lx-indice">'+(i+1)+'. '+(f.ac?'ACOMPAÑANTE':'HUÉSPED')+'</span> · <b>Hab.:</b> '+esc(f.hab||'—')+'</p><p><b>Apellidos y nombres:</b> '+esc(f.nom||'—')+'</p><p><b>Documento:</b> '+esc(f.doc||'—')+' · <b>Edad:</b> '+esc(f.edad||'—')+' · <b>E. civil:</b> '+esc(f.ec?estadoCivilABR(f.ec):'—')+'</p><p><b>Profesión u oficio:</b> '+esc(f.prof||'—')+'</p><p><b>Procedencia:</b> '+esc(f.proc||'—')+'</p><p><b>Destino:</b> '+esc(f.dest||'—')+'</p><p><b>Entrada:</b> '+esc(f.entrada?_polDiaFmt(f.entrada):_polDiaFmt(f.dia))+' · <b>Salida:</b> '+esc(f.salida?_polDiaFmt(f.salida):'—')+'</p></section>';});
+ h+='<div class="lx-firmas"><div class="lx-firma">Recepción</div><div class="lx-firma">Revisado por</div></div></body></html>';return imprimirHTML(h);
 }
 
 function exportarPolicialXLS(){
@@ -15258,34 +15237,14 @@ function imprimirCortePorTurno(turnoId, _modo){
   return entregarDoc(h, _modo, {tipo:'corte', titulo:'Corte del turno · '+esc(t.nombre||''), periodo:new Date(ini).toLocaleString('es-VE')+(t.fin?(' → '+new Date(fin).toLocaleString('es-VE')):''), turnoId:t.id});
 }
 function imprimirListadoHabitaciones(){
-  var rs=(rooms()||[]).slice().sort(function(a,b){ return (parseInt(a.num)||0)-(parseInt(b.num)||0); });
-  if(!rs.length){ alert('No hay habitaciones para imprimir.'); return; }
-  var et=function(r){ var e=ESTADOS[r.estado]||{t:r.estado||'-'}; return e.t||'-'; };
-  var t=session();
-  var rows='';
-  rs.forEach(function(r){
-    var ctrl=parseInt(r.control)||0;
-    var nom=(r.estado==='ocupada')?String(r.huesped||''):'';
-    rows+='<div class="fila"><span class="c-hab">'+esc(String(r.num))+'</span><span class="c-est">'+esc(et(r))+'</span><span class="c-ctrl">'+(ctrl?esc(fmtControl(ctrl)):'-')+'</span><span class="c-nom">'+esc(nom||'-')+'</span><span class="c-noc">'+(r.estado==='ocupada'?String(r.noches||'-'):'-')+'</span><span class="c-sal">'+(r.estado==='ocupada'&&r.salida?esc(fechaDDMMYYYY(r.salida)):'-')+'</span></div>';
-  });
-  var ocup=rs.filter(function(r){ return r.estado==='ocupada'; }).length;
-  var limp=rs.filter(function(r){ return r.estado==='sucia'||r.estado==='limpieza'; }).length;
-  var mant=rs.filter(function(r){ return r.estado==='mantenimiento'; }).length;
-  var lib=rs.filter(function(r){ return r.estado==='libre'; }).length;
-  var html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Habitaciones y huéspedes</title>';
-  html+='<style>@page{size:letter portrait;margin:8mm}*{font-family:"Courier New",monospace;box-sizing:border-box}body{margin:0;padding:0;color:#000;font-size:11px}h1{font-size:13px;margin:0;text-align:center;text-transform:uppercase;font-weight:bold}.sub{font-size:10px;text-align:center;margin:2px 0 6px}table.descr{width:100%;border:1px solid #000;border-collapse:collapse;margin-bottom:8px}table.descr td{border:1px solid #000;padding:3px 6px;font-size:9px;line-height:1.5}.cab{display:flex;font-weight:bold;border-bottom:1px solid #000;border-top:1px solid #000;padding:2px 0;margin-bottom:2px}.fila{display:flex;padding:1.5px 0;page-break-inside:avoid}.fila:nth-child(odd){background:#f4f4f4}.cab span,.fila span{overflow:hidden;white-space:nowrap;padding-right:4px}.c-hab{flex:0 0 7%}.c-est{flex:0 0 15%}.c-ctrl{flex:0 0 11%}.c-nom{flex:1 1 43%}.c-noc{flex:0 0 8%}.c-sal{flex:0 0 14%}.firmas{display:flex;gap:30px;margin-top:30px}.firma{flex:1;border-top:1px solid #000;padding-top:4px;font-size:9px;text-align:center}@media print{body{padding:0}.fila:nth-child(odd){background:none}}</style></head><body>';
-  html+='<h1>'+esc(hotelNombre())+'</h1>';
-  html+='<div class="sub">LISTADO DE HABITACIONES Y HUÉSPEDES</div>';
-  html+='<table class="descr"><tr><td><b>Fecha:</b> '+esc(new Date().toLocaleDateString('es-VE'))+' &nbsp; <b>Hora:</b> '+esc(new Date().toLocaleTimeString('es-VE'))+'</td><td><b>Impreso por:</b> '+esc((t&&(t.nombre||t.user))||'-')+'</td></tr>';
-  html+='<tr><td><b>Ocupadas:</b> '+ocup+'</td><td><b>Por limpiar / en limpieza:</b> '+limp+'</td></tr>';
-  html+='<tr><td><b>Mantenimiento:</b> '+mant+'</td><td><b>Libres:</b> '+lib+'</td></tr>';
-  html+='<tr><td colspan="2"><b>Habitaciones ocupadas con el nombre del huésped</b> (para el personal de seguridad)</td></tr></table>';
-  html+='<div class="cab"><span class="c-hab">Hab.</span><span class="c-est">Estado</span><span class="c-ctrl">N° Control</span><span class="c-nom">Huésped</span><span class="c-noc">Noches</span><span class="c-sal">Salida</span></div>';
-  html+=rows;
-  html+='<div class="firmas"><div class="firma">Recepción</div><div class="firma">Seguridad</div></div>';
-  html+='</body></html>';
-  return imprimirHTML(html);
+ var rs=(rooms()||[]).slice().sort(function(a,b){return (parseInt(a.num)||0)-(parseInt(b.num)||0);});if(!rs.length){alert('No hay habitaciones para imprimir.');return;}
+ var et=function(r){var e=ESTADOS[r.estado]||{t:r.estado||'—'};return e.t||'—';},t=session(),now=new Date();
+ var ocup=rs.filter(function(r){return r.estado==='ocupada';}).length,limp=rs.filter(function(r){return r.estado==='sucia'||r.estado==='limpieza';}).length,mant=rs.filter(function(r){return r.estado==='mantenimiento';}).length,lib=rs.filter(function(r){return r.estado==='libre';}).length;
+ var h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Habitaciones y huéspedes</title><style>'+lxCartaEstilo()+'</style></head><body data-lx-formato="habitaciones"><h1>'+esc(hotelNombre())+'</h1><h2>LISTADO DE HABITACIONES Y HUÉSPEDES</h2><section class="lx-meta"><p><b>Fecha:</b> '+esc(now.toLocaleDateString('es-VE'))+' · <b>Hora:</b> '+esc(now.toLocaleTimeString('es-VE'))+'</p><p><b>Impreso por:</b> '+esc((t&&(t.nombre||t.user))||'—')+'</p><p><b>Ocupadas:</b> '+ocup+' · <b>Por limpiar / en limpieza:</b> '+limp+'</p><p><b>Mantenimiento:</b> '+mant+' · <b>Libres:</b> '+lib+'</p><p>Habitaciones ocupadas con el nombre del huésped (para el personal de seguridad).</p></section>';
+ rs.forEach(function(r,i){var ctrl=parseInt(r.control)||0,oc=r.estado==='ocupada';h+='<section class="lx-registro" data-lx-habitacion="'+escA(String(r.num))+'"><p><b>Hab. '+esc(String(r.num))+'</b> · <b>Estado:</b> '+esc(et(r))+'</p><p><b>N° Control:</b> '+(ctrl?esc(fmtControl(ctrl)):'—')+'</p><p><b>Huésped:</b> '+esc(oc?r.huesped||'—':'—')+'</p><p><b>Noches:</b> '+esc(oc?String(r.noches||'—'):'—')+' · <b>Salida:</b> '+esc(oc&&r.salida?fechaDDMMYYYY(r.salida):'—')+'</p></section>';});
+ h+='<div class="lx-firmas"><div class="lx-firma">Recepción</div><div class="lx-firma">Seguridad</div></div></body></html>';return imprimirHTML(h);
 }
+
 function corteListadoHabitaciones(){
   var rs=(rooms()||[]).slice().sort(function(a,b){ return (parseInt(a.num)||0)-(parseInt(b.num)||0); });
   if(!rs.length) return '';
