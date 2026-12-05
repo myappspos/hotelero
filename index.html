@@ -571,7 +571,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.27 · 05/12/2026';
+const APP_VERSION = 'v2.28 · 05/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -19238,12 +19238,16 @@ function cuCobrarPintar(){
  rooms().filter(function(r){return r.estado==='ocupada'&&(r.cuEstancias||[]).some(function(a){return !q||String(a.num).includes(q)||(a.huesped||'').toLowerCase().includes(q)||fmtControl(a.control||0).includes(q);});}).forEach(function(r){if(!matches.some(function(x){return Number(x.num)===Number(r.num);}))matches.push(r);});
  var gs=[];matches.forEach(function(r){var ctx=cuContexto(r);if(!keys[ctx.clave]){keys[ctx.clave]=1;gs.push(cuPaquete(r));}if(ctx.propia){var kp=cuCuentaClave(ctx.p);if(!keys[kp]){keys[kp]=1;gs.push(cuPaquete(ctx.p));}}});gs.sort(function(a,b){return (a.saldo<=0.009?1:0)-(b.saldo<=0.009?1:0);});
  var h='';gs.forEach(function(g){var p=g.list[0],unida=cuEsCuenta(p);h+='<section style="background:white;border-radius:12px;border:1px solid #dbe3ed;padding:18px;margin-bottom:14px"><h3 style="margin-top:0">'+esc(g.tituNombre||p.huesped||'Huésped')+'</h3><p>'+esc(cuEsParcial(p)?'Parte propia no transferida · Hab. '+p.num:'Cuenta del responsable · Hab. '+p.num)+'</p>';
- g.porHab.forEach(function(f){h+='<div style="padding:6px 0;border-bottom:1px solid #edf0f5;font-size:13px">Hab. '+esc(f.r.num)+(f.r.cuArchivoId?' · salida registrada':'')+' · '+esc(f.r.huesped||'')+' · hospedaje '+fmtUSD(f.hosp-f.d)+' · consumos '+fmtUSD(f.cons)+' · pendiente '+fmtUSD(f.neto)+'</div>';});
+ g.porHab.forEach(function(f){h+='<div style="padding:6px 0;border-bottom:1px solid #edf0f5;font-size:13px">Hab. '+esc(f.r.num)+(f.r.cuArchivoId?' · salida registrada':'')+' · '+esc(f.r.huesped||'')+' · hospedaje '+fmtUSD(f.hosp-f.d)+' · consumos '+fmtUSD(f.cons)+' · pendiente '+fmtUSD(f.neto);
+ if(!f.r.cuArchivoId&&f.r.estado==='ocupada')h+='<div style="margin-top:7px"><button type="button" class="btn-ghost" data-cu-noches="'+Number(f.r.num)+'">✏️ Quitar noches · Hab. '+esc(f.r.num)+'</button></div>';
+ h+='</div>';});
  h+='<p>Total: <b>'+fmtUSD(g.tot)+'</b> · Pagos / cobertura CXC: '+fmtUSD(g.abo)+'</p><p style="font-size:18px;font-weight:700;color:'+(g.saldo>0.009?'#a23b3b':'#1d6b38')+'">'+(g.saldo>0.009?'Saldo pendiente: ':'Cuenta cubierta: ')+fmtUSD(g.saldo)+'</p>';
  h+='<div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn-ghost" data-cu-abrir="'+Number(p.num)+'">Ver habitación</button>';
  if(g.saldo>0.009)h+='<button type="button" class="btn-green" data-cu-cobrar="'+Number(p.num)+'">Cobrar esta cuenta</button>';
  h+='<button type="button" class="btn-primary" data-cu-salida="'+Number(p.num)+'">Revisar check-out</button><button type="button" class="btn-ghost" data-cu-detalle="'+Number(p.num)+'">Detalle / imprimir</button></div></section>';});cont.innerHTML=h||'<div class="empty">No hay cuentas que coincidan con la búsqueda.</div>';
 }
+// Reutiliza la reducción de noches existente; no altera sus cálculos ni protecciones.
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-cu-noches]');if(!b)return;ev.preventDefault();try{var num=Number(b.dataset.cuNoches);if(!Number.isInteger(num)||num<=0)return;quitarNochesModal(num);}catch(e){alert(e.message);}});
 var cuPintarAnterior=cobrarPintar;
 cobrarPintar=function(){if(rooms().some(cuEsCuenta))return cuCobrarPintar();return cuPintarAnterior.apply(this,arguments);};
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-cu-abrir],[data-cu-cobrar],[data-cu-salida],[data-cu-detalle]');if(!b)return;try{if(b.hasAttribute('data-cu-abrir'))abrirHab(Number(b.dataset.cuAbrir));if(b.hasAttribute('data-cu-cobrar'))cobrarCuentaModal(b.dataset.cuCobrar);if(b.hasAttribute('data-cu-salida'))checkoutCuenta(b.dataset.cuSalida);if(b.hasAttribute('data-cu-detalle'))imprimirReciboGrupo(b.dataset.cuDetalle);}catch(e){alert(e.message);}});
