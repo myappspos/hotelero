@@ -571,7 +571,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.24 · 05/12/2026';
+const APP_VERSION = 'v2.25 · 05/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -2650,6 +2650,8 @@ function migrarAbonosControl(r){
 /* [UNIDA-CHIP] Chip del mapa: dice a donde pasa la cuenta (o que recibe otras).
    Se calcula al momento con cuentaDeHab, asi sirve para cualquier par de habitaciones. */
 function chipUnidaHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)&&cuResponsabilidad(r).secundaria){var _R=cuResponsabilidad(r);return '<div class="badge-unida" title="La principal asume '+escA(_R.asume)+'">A cargo de '+esc(_R.principal.num)+(_R.propia?' · parte propia':'')+'</div>';}
+
   if(!r || r.estado!=='ocupada' || !r.cuentaCon) return '';
   var d=''; try{ d=cuentaDeHab(r); }catch(e){ return ''; }
   if(d==='yo') return '';
@@ -2684,7 +2686,7 @@ function roomCard(r){
     '<div class="num">'+r.num+(r.autorizada?' 👑':'')+'</div><div class="st">'+e.t+'</div><div class="st" style="opacity:.8;font-size:9.5px">'+(r.tipo||'')+'</div></div>';
 }
 function saldoDeHab(r){
-if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){var _ctx=cuContexto(r);return _ctx.propia?cuDetalle(r).saldo:Number(_ctx.p.num)===Number(r.num)?cuDetalle(r).saldo:0;}
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){return cuDetalleDeudor(r).saldo;}
 
   if(!r || r.estado!=='ocupada') return 0;
   var D=null;
@@ -2902,6 +2904,8 @@ function deudaListaSinPagar(list){
   return Math.round(t*100)/100;
 }
 function habSinPagar(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r).saldo>0.009;
+
   if(!r || r.estado!=='ocupada') return false;
   try{ return !cuentaCerrada(r); }catch(e){}
   if(habCortesia(r)) return saldoDeHab(r)>0.009;
@@ -4811,6 +4815,10 @@ function abrirHab(num){
   body += '<span id="res-hab-contexto" data-num="'+r.num+'" hidden></span>'+resAvisoHab(r.num);
   body += '<div class="rstate" style="color:'+stateColor(r.estado)+'">● '+e.t+' · <span style="color:#55637a">'+(r.tipo||'')+'</span></div>';
   if(r.estado==='ocupada'){
+    body += cuFichaResumen(r);
+    body += cuFichaConsumos(r);
+    body += cuFichaEstancias(r);
+    body += cuFichaAbonos(r);
     if(Array.isArray(r.habEstuvo) && r.habEstuvo.length){
       r.habEstuvo.slice().reverse().forEach(function(x){
         var f=''; try{ f=fechaHoraCorta(x.ts); }catch(e){ f=''; }
@@ -4820,13 +4828,14 @@ function abrirHab(num){
     body += ceAvisoHab(r);
     body += csResumen(r);
     body += cobroHoyAvisoHTML(r);
-    body += cuentaCerradaBannerHTML(r);
+
     body += pagadoPorReservaHTML(r);
     body += salidaAnticipadaAvisoHTML(r);
     body += cxcAvisoCliente(clienteDeHab(r));
     if(r.autorizada){ body += autorizaBadgeHTML(r); }
     if((r.cortesiaHosp||habCortesia(r))&&chPuede())body+='<button class="btn-orange" onclick="chQuitarModal(\'hab\','+num+')">Quitar cortesía por error</button>';
     body+=chResumen(r)+ccDetalle(r);if((r.cortesiaHosp||habCortesia(r))&&chPuede())body+='<button class="btn-blue" onclick="ccConfigurarModal(\'hab\','+num+')">Configurar cobro de consumos</button>';if(!r.cortesiaHosp&&!r.autorizada&&chPuede())body+='<button class="btn-gray" onclick="chAutorizarModal(\'hab\','+num+')">👑 Pasar hospedaje a cortesía</button>';
+    body += '<details class="cu-detalles" data-cu-huesped><summary>Huésped, acompañantes y vehículo</summary><div class="cu-detalles-body">';
     body += '<div class="field"><label>Huésped</label><div style="font-weight:700;margin-top:4px">'+esc(r.huesped||'—')+clienteFichaLink(r)+'</div></div>';
     body += '<div style="display:flex;gap:10px"><div class="field" style="flex:1"><label>Personas (adultos)</label><div style="margin-top:4px">'+(r.personas||1)+'</div></div>';
     body += '<div class="field" style="flex:1"><label>Niños</label><div style="margin-top:4px">'+(r.ninos||0)+'</div></div>';
@@ -4849,9 +4858,10 @@ function abrirHab(num){
       body += '<button class="btn-ghost" style="padding:4px 10px;font-size:11.5px;white-space:nowrap" onclick="vehModal(\''+num+'\')">'+((_pl||_det)?'✏️ Editar':'➕ Agregar vehículo')+'</button>';
       body += '</div></div>';
     })();
-    try{ body += avisoPasaCuentaHTML(r); }catch(e){}
-    try{ body += cuentaUnidaBox(r); }catch(e){}
+
+
     var _omen=menoresDe(r); if(_omen.length){ body += '<div class="field"><label>🧒 '+(_omen.length===1?'Menor de edad':'Menores de edad ('+_omen.length+')')+'</label><div style="margin-top:4px">'+_omen.map(function(m,mi){ return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0"><span>'+esc(((m.nombre||'')+' '+(m.apellido||'')).trim()||'(sin nombre)')+' · Folio '+esc(m.folio||'—')+'</span><button class="btn-ghost" style="padding:2px 8px;font-size:11.5px;color:#b23b3b;white-space:nowrap" onclick="quitarMenorPost('+num+','+mi+')">✖ Quitar</button></div>'; }).join('')+'</div></div>'; }
+    body += '</div></details><details class="cu-detalles" data-cu-hospedaje><summary>Hospedaje, tarifa y noches</summary><div class="cu-detalles-body">';
     body += '<div class="field"><label>Entrada</label><div style="margin-top:4px">'+(r.checkin||'—')+'</div></div>';
     body += '<div class="field"><label>Salida prevista</label><div style="margin-top:4px">'+(r.salida?fechaDDMMYYYY(r.salida):'—')+'</div></div>';
     body += '<div class="field"><label>Promoción</label><select id="m-promo-ocup" onchange="cambiarPromoHab('+num+')">'+promoSelectOptions(r.promoId||'')+'</select>'+(r.promoTitulo?'<div style="background:#fff6e5;border:1px solid #f3c96b;border-radius:8px;padding:7px 10px;font-size:12.5px;color:#9a6a00;margin-top:6px">🎁 Promoción aplicada: <b>'+esc(r.promoTitulo)+'</b>'+(promoPct(r)>0?(' · −'+promoPct(r)+'% ('+fmtUSD(descUsd(r))+' menos)'):'')+'</div>':'')+'</div>';
@@ -4864,9 +4874,11 @@ function abrirHab(num){
     body += tramosRenglonesHTML(r);
     if(!r.autorizada) body += '<div class="field" style="margin-top:6px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="m-tramos-act" style="width:auto;margin:0" '+(r.tramosCobro!==false?'checked':'')+' onchange="toggleTramosCobro('+num+')"> Cobrar por tramos (cada tramo con su tarifa)</label></div>';
     if(!r.cortesiaHosp)body += desgloseBox(tarifaEfectiva(r), nochesHab(r), 'ocup', promoPct(r));
-    if(r.autorizada) body += cuentaHabBoxAutorizada(r); body += cuentaHabBox(r);
+    if(r.autorizada) body += cuentaHabBoxAutorizada(r);
     try{ body += cxcDesgloseHabHTML(r); }catch(e){}
+    body += '</div></details>';
     if(r.limpiezaPendiente){ body += '<div style="background:#fff3e0;border:1px solid #f3961c;color:#b5651d;border-radius:8px;padding:8px 10px;font-size:13px;margin:10px 0">🧹 Limpieza solicitada · pendiente de Ama de Llaves</div>'; }
+    body += '<details class="cu-detalles" data-cu-plan><summary>Plan de comidas</summary><div class="cu-detalles-body">';
     /* [COMIDAS] plan contratado y boton para volver a sumarlo a la cuenta */
     if(r.autorizada){ body += bloqueoAutorizadaHTML(r,'plan'); }
     else try{
@@ -4882,38 +4894,18 @@ function abrirHab(num){
       }
     }catch(e){}
     /* fin comidas */
-    const cgs = cargosDe(r);
-    var _cms=[]; try{ _cms=cargosACuenta(r).filter(function(x){ return Number(x.hab||0)!==Number(num) && csPendiente(x); }); }catch(e){ _cms=[]; }
-    if(_cms.length){
-      body += '<div class="section-title" style="font-size:14px;margin-top:8px">Consumos de otros cuartos en esta cuenta</div>';
-      body += '<table class="users-table"><tr><th>De la habitacion</th><th>Tipo</th><th>Detalle</th><th>Monto</th></tr>';
-      _cms.forEach(function(cg){ body += '<tr><td><b>Hab. '+esc(String(cg.habOriginal||cg.hab||'-'))+'</b></td><td>'+esc(cg.tipo||'')+'</td><td>'+esc(cg.desc||'-')+'</td><td>'+fmtUSD(csSaldoCargo(cg))+'</td></tr>'; });
-      body += '</table><div style="text-align:right;font-size:13px;color:#55637a;margin:6px 0">Compartidos: <b>'+fmtUSD(_cms.reduce(function(a,x){ return a+Number(x.montoUsd||0); },0))+'</b></div>';
-    }
-    if(cgs.length){
-      body += '<div class="section-title" style="font-size:14px;margin-top:8px">Consumos en la cuenta</div>';
-      body += '<table class="users-table"><tr><th>Tipo</th><th>Detalle</th><th>N° Control</th><th>Monto</th><th>Estado</th><th></th></tr>';
-      cgs.forEach(cg=>{ var _ctl=controlDeCargo(cg); body += '<tr><td>'+esc(cg.tipo)+'</td><td>'+esc(cg.desc||'—')+'</td><td>'+(_ctl?('<b>'+fmtControl(_ctl)+'</b>'):'<span style="color:#8893a5">Al cobrar</span>')+'</td><td>'+fmtUSD(cg.montoUsd)+'</td><td>'+('<span>'+esc(csEstado(cg))+'</span>')+'</td><td style="text-align:right">'+(cg.pagado?'':'<button class="btn-ghost" style="padding:4px 8px" onclick="quitarCargoModal('+num+',\''+cg.id+'\',\'hab\')">Quitar</button>')+'</td></tr>'; });
-      body += '</table><div style="text-align:right;font-size:13px;color:#55637a;margin:6px 0">Consumos pendientes: <b>'+fmtUSD(totalCargosPend(r))+'</b></div>';
-    }
-    const abs = Array.isArray(r.abonos)?r.abonos:[];
-    const absEnCta = abs.filter(a=>abonoEnCuenta(a,r));
-    if(absEnCta.length){
-      const tAb = absEnCta.reduce((s,a)=>s+abonoCuentaUsd(a,r),0);
-      body += '<div style="background:#e9f8ee;border:1px solid #9fdcb4;border-radius:8px;padding:8px 10px;font-size:13px;margin:10px 0;color:#1d6b38">💵 Adelantos recibidos: <b>'+fmtUSD(tAb)+'</b> · se descontarán al hacer el check-out</div>';
-    }
-    body += '<div class="divider"></div><div class="actions">';
+    body += '</div></details>';
+    body += '<details class="cu-detalles" data-cu-otras><summary>Más acciones y controles</summary><div class="cu-detalles-body"><div class="actions">';
     try{ body += controlAmarradoHTML(r); }catch(e){}
-    if(!r.autorizada||habCortesia(r)) body += '<button class="btn-green" onclick="agregarCargoModal('+num+')">Agregar consumo</button>';
-    body += '<button class="btn-blue" onclick="cobrarCuentaModal(\''+num+'\')">💵 Cobrar ahora</button>';
-    if(crpPermitido()) body += '<button class="btn-green" onclick="cobroCuentaReservaModal(\''+num+'\')">💵 Pagar cuenta y reserva</button>';
+    if(cuEsCuenta(r)&&puedeUnirCuenta())body+='<button type="button" class="btn-ghost" data-cu-separar="'+Number(num)+'">Separar cuentas</button>';
+    body+='<button type="button" class="btn-ghost" data-cu-revisar>Revisar cuentas y pagos</button>';
+    if(crpPermitido()&&!cuResponsabilidad(r).transferida) body += '<button class="btn-green" onclick="cobroCuentaReservaModal(\''+num+'\')">💵 Pagar cuenta y reserva</button>';
     body += '<button class="btn-gray" onclick="extenderEstadiaModal('+num+')">Extender estadía</button>';
     body += '<button class="btn-gray" onclick="solicitarLimpieza('+num+')">Solicitar limpieza</button>';
     body += '<button class="btn-gray" onclick="salidaRegistrarAnticipada(\''+num+'\')">⏱️ Salida anticipada</button>';
     if(puede('cambiarHab')) body += '<button class="btn-gray" onclick="cambiarHabModal('+num+')">Cambiar de habitación</button>';
-    body += '<button class="btn-red" onclick="checkoutCuenta(\''+num+'\')">🚪 Check-out (salida)</button>';
     body += '<button class="btn-gray" onclick="aMantenimiento('+num+')">Reportar a mantenimiento</button>';
-    body += '</div>';
+    body += '</div></div></details>';
   } else if(r.estado==='libre'){
     limpiaCedulaPendiente=true;
     body += '<div class="field"><label>Documento del huésped (obligatorio)</label><div style="display:flex;gap:8px;align-items:center"><select id="m-doctipo" class="puedeMinus" onchange="toggleDocTipoCheckin()" style="flex:0 0 auto;width:auto;min-width:130px"><option value="V">Cédula (V)</option><option value="E">Extranjero (E)</option><option value="P">Pasaporte (P)</option><option value="J">RIF (J) · empresa</option></select><input id="m-cedula" class="puedeMinus" placeholder="Escríbelo: si ya existe aparece, si no, se registra" oninput="buscarCedula()" style="flex:1"><button class="btn-ghost" type="button" style="padding:9px 12px;white-space:nowrap" onclick="limpiarCedula()">Limpiar</button></div></div>';
@@ -6122,7 +6114,7 @@ function cargosACuenta(r){
 }
 /* Paquete de cuenta listo para cobrar: totales y de cada cuarto. */
 function datosCuentaHab(r){
-if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){var _cu=cuPaquete(r);_cu.list=_cu.porHab.map(function(f){return f.r;});return _cu;}
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){return cuDatosDeudor(r);}
 
   if(!r) return null;
   const lista=cuartosQuePaganA(r);
@@ -6174,7 +6166,9 @@ if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){var _cu=cuPaquete(r);_cu.list=
   }catch(e){}
   return { raiz:r, list:lista, porHab:porHab, cargos:cgs, compartidos:compartidos, tot:_totF, abo:_aboF, hosp:_hospF, cons:_consF, saldo:Math.max(0,_totF-_aboF), nochesTot:porHab.reduce((a,x)=>a+x.noches,0) };
 }
-function saldoCuentaHab(r){ const d=datosCuentaHab(r); return d?d.saldo:0; }
+function saldoCuentaHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r).saldo;
+ const d=datosCuentaHab(r); return d?d.saldo:0; }
 
 /* ====== [CTA-HAB] CUADRE DURO DE LA CUENTA ======
    Por que existe: el primer dia una habitacion puede salir "SIN PAGAR" y cuando
@@ -6190,7 +6184,7 @@ function _abFecha(a){
   return isNaN(t)?0:t;
 }
 function detalleCuentaHab(r){
-if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalle(r);
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r);
 
   var out={ list:[], filas:[], tot:0, abo:0, cons:0, hosp:0, saldo:0, abonos:[] };
   if(!r){ return out; }
@@ -6296,6 +6290,8 @@ if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalle(r);
   return out;
 }
 function cuentaCerrada(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r).saldo<=0.009;
+
   if(!r || r.estado!=='ocupada') return false;
   if(habCortesia(r)){var _dc=detalleCuentaHab(r);return _cerca0(_dc.saldo);}
   if(habHospEnCxc(r)){
@@ -6484,6 +6480,8 @@ function totalConsumosCuenta(r){ var D=null; try{ D=datosCuentaHab(r); }catch(e)
 /* [CUENTA] Cuadre sencillo de la cuenta de la habitacion: lo que debe y lo que ya pago.
    Sale el mismo numero que en el tablero y en Cobrar (saldoDeHab). */
 function cuentaHabBox(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)&&cuResponsabilidad(r).transferida)return '<p class="cu-responsable">Sin deuda propia · A cargo de la principal · Hab. '+esc(cuPrincipal(r).num)+'</p>';
+
   if(!r || r.estado!=='ocupada') return '';
   var D=null; try{ D=datosCuentaHab(r); }catch(e){ D=null; }
   var hosp, cons, ab, costo, saldo, noches;
@@ -15404,7 +15402,7 @@ function corteTurnoCuentas(pagos, movs, sinPagar){
        montos de cada forma de pago), no solo de montoBs/montoUsd. */
     var cb=0, cu=0;
     (pagos||[]).forEach(function(p){
-      if(corteNumerosHab(p.hab).indexOf(n)<0) return;
+      if(p.cuCuentaId&&p.cuResponsableHab!=null){if(String(p.cuResponsableHab)!==String(n))return;}else if(corteNumerosHab(p.hab).indexOf(n)<0) return;
       var _tp; try{ _tp=pagoTotal(p); }catch(e){ _tp={bs:Number(p.montoBs)||0,usd:Number(p.montoUsd)||0}; }
       cb+=Number(_tp.bs)||0; cu+=Number(_tp.usd)||0;
     });
@@ -15430,7 +15428,7 @@ function corteTurnoCuentas(pagos, movs, sinPagar){
     var est='';
     if(rr.estado==='ocupada'){ est=''; }
     else if(rr.estado){ est='<div style="font-size:10.5px;color:#8893a5">'+(ESTADOS[rr.estado]?esc(ESTADOS[rr.estado].t):esc(rr.estado))+'</div>'; }
-    h+='<tr><td><b>'+esc(n)+'</b>'+est+(nota?'<div style="font-size:10.5px;color:#7c3aed">'+nota+'</div>':'')+'</td><td>'+(ctrl?('<b>'+fmtControl(ctrl)+'</b>'):'—')+'</td><td>'+esc(rr.huesped||'—')+'</td><td class="c">'+((Number(rr.noches)||0)?rr.noches:'—')+'</td><td>'+(rr.salida?fechaDDMMYYYY(rr.salida):'—')+'</td><td class="r">'+(cu>0.009?fmtUSD(cu):'—')+'<div style="font-size:11px;color:#8893a5">'+(cb>0.009?fmtBs(cb):'')+'</div></td><td class="c">'+(saldo>0.009?('Debe '+fmtUSD(saldo)):'<b style="color:#1d6b38">Al día</b>')+'</td></tr>';
+    h+='<tr><td><b>'+esc(n)+'</b>'+est+(nota?'<div style="font-size:10.5px;color:#7c3aed">'+nota+'</div>':'')+'</td><td>'+(ctrl?('<b>'+fmtControl(ctrl)+'</b>'):'—')+'</td><td>'+esc(rr.huesped||'—')+'</td><td class="c">'+((Number(rr.noches)||0)?rr.noches:'—')+'</td><td>'+(rr.salida?fechaDDMMYYYY(rr.salida):'—')+'</td><td class="r">'+(cu>0.009?fmtUSD(cu):'—')+'<div style="font-size:11px;color:#8893a5">'+(cb>0.009?fmtBs(cb):'')+'</div></td><td class="c">'+(saldo>0.009?('Debe '+fmtUSD(saldo)):(rr.estado==='ocupada'&&cuResponsabilidad(rr).transferida?'A cargo de Hab. '+esc(cuPrincipal(rr).num):'<b style="color:#1d6b38">Al día</b>'))+'</td></tr>';
   });
   h+='</table><div style="font-size:11.5px;color:#667;margin:-4px 0 8px">El N° de control se amarra a la habitación cuando entra (check-in) y no cambia hasta que sale (check-out). Si se mueve a otra habitación, el control se va con el huésped. Si se le cobra en varios turnos, siempre es el mismo control.</div>';
   return h;
@@ -16502,6 +16500,8 @@ function imprimirGuiaUso(){
    al entrar aparecia pagado. Ahora TODOS preguntan a la misma cuenta.
    =================================================================== */
 function detalleMapaHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r);
+
   var base=null;
   try{ base=detalleCuentaHab(r); }catch(e){ base=null; }
   if(!base || !base.filas || !base.filas.length){
@@ -16539,6 +16539,8 @@ function estadoCuentaHab(r){
    se vuelve a pedir dinero: el plano no debe decir "SIN PAGAR". Manda lo que se cobra
    de verdad en Cobrar (hospCobro = 0 cuando el hospedaje esta a credito). */
 function hospPendienteHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r).saldo;
+
   if(!r || r.estado!=='ocupada') return 0;
   var _enCxc=false; try{ _enCxc=habHospEnCxc(r); }catch(e){ _enCxc=false; }
   if(_enCxc) return 0;
@@ -16579,6 +16581,8 @@ function pagosCajaDeHab(num){
   return out;
 }
 function cuadreHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){var _D=cuDetalleDeudor(r),_R=cuResponsabilidad(r),_g=cuPaquete(r),_ps=DB.get('pagos',[]).filter(function(p){return p.cuCuentaId===_g.cuCuentaId&&!pfAnulado(p);}),_pro=[];if(!_R.transferida&&_D.saldo>0.009&&r.ocultarCobrar)_pro.push('Cuenta con saldo marcada como oculta.');return {D:_D,caja:cuCent(_ps.reduce(function(t,p){return t+Number(p.montoUsd||0);},0)),abonos:_D.abo,saldo:_D.saldo,problemas:_pro,ok:!_pro.length};}
+
   var D=detalleMapaHab(r);
   var fp=0, fpc=0;
   (D.filas||[]).forEach(function(f){ fp+=Number(f.ab||0); fpc+=Number(f.cons||0); });
@@ -16969,6 +16973,8 @@ function controlAmarradoHTML(r){
    4) Si la deuda ya esta en CXC, se UNE a esa misma cuenta CXC (una sola cuenta por
       cliente). Nunca se duplica ni se pierde. */
 function _saldoPropioHab(r){
+if(typeof cuEsCuenta==='function'&&cuEsCuenta(r))return cuDetalleDeudor(r).saldo;
+
   if(!r) return 0;
   var hosp=0; try{ hosp=brutoHab(r)-descUsd(r); }catch(e){ hosp=0; }
   var cons=0;
@@ -18197,6 +18203,8 @@ function csElegirGuest(num){if(!csPuede()||guardTurno())return;var r=findRoom(Nu
  h+='<button class="btn-gray" data-cs-close="1">Cancelar</button>';showModal(h);
 }
 function csPagoModal(num,id){
+var _rCu=findRoom(Number(num)),_cCu=_rCu&&cargosDe(_rCu).find(function(c){return String(c.id)===String(id);});if(_rCu&&_cCu&&cuEsCuenta(_rCu)&&!csEnCxc(_cCu)){if(_cCu.pagado&&!_cCu.cuPagadoEnCuenta){alert('Ese consumo ya está pagado.');return;}return cobrarCuentaModal(String(_rCu.num));}
+
  if(!csPuede()||guardTurno())return;var r=findRoom(Number(num)),c=r&&cargosDe(r).find(function(c){return String(c.id)===String(id);});
  if(!r||r.estado!=='ocupada'||!c||c.cubiertoPorCortesia||c.pagado){alert('Ese consumo no está disponible para cobrar.');return;}
  var _ceEmp=ceEmpresaHab(r);if(csEnCxc(c)&&((ceRefHab(r)&&!_ceEmp)||(_ceEmp&&(!csLink(c)||!ceMismoCliente(csLink(c).e,_ceEmp))))){alert('El consumo está vinculado a una empresa distinta. Corrige el vínculo de CXC antes de cobrar. No se cambió la deuda.');return;}
@@ -18209,6 +18217,8 @@ function csPagoModal(num,id){
  h+='<div class="actions"><button class="btn-green" data-cs-confirm="1">Revisar y confirmar pago</button> <button class="btn-gray" data-cs-close="1">Cancelar</button></div>';showModal(h);pmReset('cs',saldo);
 }
 function csPagoConfirm(btn){
+if(CS_PLAN&&!CS_PLAN.cxc&&cuEsCuenta(findRoom(CS_PLAN.num))){var _n=CS_PLAN.num;CS_PLAN=null;alert('Este consumo pertenece a una cuenta unida. Revisa el cobro del responsable. No se registró otro pago.');return cobrarCuentaModal(String(_n));}
+
  if(!csPuede()||guardTurno())return;var p=CS_PLAN;if(!p)return;
  var monto=Math.round(Number(document.getElementById('cs-monto').value)*100)/100;
  if(!(monto>0.009)||monto>p.saldo+0.001){alert('El monto debe ser mayor a cero y no superar el pendiente.');return;}
@@ -19059,7 +19069,7 @@ function cuGuardarFila(q,patch,raiz){
 }
 function cuAplicarPago(g,monto,ctrl,metodo,now,esCxc){
  var ingreso=!esCxc&&DB.get('pagos',[]).find(function(p){return !p.reservaLoc&&!p.cxcId&&Number(p.control)===Number(ctrl)&&Math.abs(Number(p.montoUsd)-monto)<0.009&&p.operacionId===PF_ACTION;});
- if(ingreso){var pagos=DB.get('pagos',[]),pg=pagos.find(function(p){return p.id===ingreso.id;});pg.cuCuentaId=g.cuCuentaId;pg.cuDetalleCuenta=(g.porHab||[]).map(function(f){return {estanciaId:cuClave(f.r),hab:f.r.num,controlOrigen:f.r.control||0,cerrada:!!f.r.cuArchivoId,hosp:f.hosp,d:f.d,cons:f.cons,ab:f.ab,neto:f.neto};});DB.save('pagos',pagos);}
+ if(ingreso){var pagos=DB.get('pagos',[]),pg=pagos.find(function(p){return p.id===ingreso.id;});pg.cuCuentaId=g.cuCuentaId;pg.cuResponsableHab=g.list[0].num;pg.cuDetalleCuenta=(g.porHab||[]).map(function(f){return {estanciaId:cuClave(f.r),hab:f.r.num,controlOrigen:f.r.control||0,cerrada:!!f.r.cuArchivoId,hosp:f.hosp,d:f.d,cons:f.cons,ab:f.ab,neto:f.neto};});DB.save('pagos',pagos);}
  var filas=(g.porHab||g.filas||[]),sum=cuCent(filas.reduce(function(t,f){return t+Number(f.neto||0);},0));
  if(monto>sum+0.009)throw Error('El saldo cambió. Abre el cobro nuevamente.');
  var partes=_repartirPago(filas.map(function(f){return {r:f.r,neto:f.neto};}),monto);
@@ -19110,11 +19120,12 @@ function cuCerrarHabitaciones(habs,metodo){
 }
 function cuReasignarPrincipal(num,destino){
  var p=findRoom(num),d=findRoom(destino);if(!p||!d||d.estado!=='ocupada'||Number(cuPrincipal(d).num)!==Number(p.num)||Number(p.num)===Number(d.num))throw Error('Elige una secundaria ocupada de la misma cuenta.');
+ if(cuEsParcial(d))throw Error('Esta secundaria solo asume una parte. No se cambia automáticamente a principal porque mezclaría responsabilidades. Resuelve la cuenta o elige una secundaria que asuma todo.');
  var clave=cuCuentaClave(p),est=cuClave(d);updateRoom(d.num,{cuCuentaId:clave,cuEstanciaId:est,cuEstancias:(p.cuEstancias||[]).slice(),cuentaCon:0,cuentaModo:''});updateRoom(p.num,{cuEstancias:[],cuentaCon:d.num,cuentaModo:'paga',cuEstanciaId:cuClave(p)});
  rooms().filter(function(q){return q.estado==='ocupada'&&Number(q.cuentaCon)===Number(p.num)&&Number(q.num)!==Number(d.num);}).forEach(function(q){updateRoom(q.num,{cuentaCon:d.num});});
  logKardex('cuenta',{hab:num+', '+destino,detalle:'Nueva principal: Hab. '+destino+'; los importes y controles originales se conservan',montoUsd:0,montoBs:0,metodo:''});
 }
-function cuNuevaPrincipalModal(num){var p=findRoom(num),otras=cuartosQuePaganA(p).filter(function(q){return Number(q.num)!==Number(p.num);});var h='<h2>Elegir nueva principal</h2><p>La cuenta completa queda con otra habitación. No se borra ni se cobra nada.</p><select id="cu-nueva-principal">'+otras.map(function(q){return '<option value="'+Number(q.num)+'">Hab. '+esc(q.num)+' · '+esc(q.huesped||'')+'</option>';}).join('')+'</select><button type="button" class="btn-primary" data-cu-nueva-principal="'+Number(num)+'">Guardar y revisar salida</button><button type="button" class="btn-ghost" data-cu-cerrar>Cancelar</button>';showModal(h);}
+function cuNuevaPrincipalModal(num){var p=findRoom(num),otras=cuartosQuePaganA(p).filter(function(q){return Number(q.num)!==Number(p.num)&&!cuEsParcial(q);});if(!otras.length){alert('No hay una secundaria que asuma todo. No se mezclan responsabilidades parciales: resuelve la cuenta antes de que salga la principal.');return;}var h='<h2>Elegir nueva principal</h2><p>La cuenta completa queda con otra habitación. No se borra ni se cobra nada.</p><select id="cu-nueva-principal">'+otras.map(function(q){return '<option value="'+Number(q.num)+'">Hab. '+esc(q.num)+' · '+esc(q.huesped||'')+'</option>';}).join('')+'</select><button type="button" class="btn-primary" data-cu-nueva-principal="'+Number(num)+'">Guardar y revisar salida</button><button type="button" class="btn-ghost" data-cu-cerrar>Cancelar</button>';showModal(h);}
 function cuIntercambioModal(loc){
  var r=reservas().find(function(x){return x.loc===loc;});if(!r||r.estado!=='pendiente'||resBloqueaEdicion207(r)){alert('Solo se intercambian reservas pendientes sin ingresos ni cancelaciones.');return;}
  var otras=reservas().filter(function(x){return x.loc!==loc&&x.estado==='pendiente'&&!resBloqueaEdicion207(x);});
@@ -19231,6 +19242,63 @@ imprimirReciboGrupo=function(numsStr){var rs=String(numsStr).split(',').map(Numb
 var cuPrintPagoAnterior=mcPrint221;
 mcPrint221=function(id){var p=DB.get('pagos',[]).find(function(x){return String(x.id)===String(id);});if(!p||!p.cuDetalleCuenta)return cuPrintPagoAnterior.apply(this,arguments);if(MC221.review||pfAnulado(p)){alert('No hay un pago válido para imprimir.');return;}var h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comprobante de pago</title><style>body{font-family:Arial,sans-serif;max-width:850px;margin:24px auto;padding:16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}</style></head><body><h1>'+esc(hotelNombre())+'</h1><h2>Comprobante de pago registrado</h2><p>Control '+esc(fmtControl(p.control))+' · '+esc(p.fechaStr||'')+'</p><p>'+esc(p.huesped||'')+' · Operador '+esc(p.usuario||'')+'</p><p><b>Recibido: '+esc(fmtUSD(p.montoUsd))+'</b></p>'+mcSummary221({metodos:p.metodos,tasa:p.tasa,totalUsd:p.montoUsd})+'<h3>Estancias incluidas al registrar el pago</h3><table><tr><th>Habitación</th><th>Control original</th><th>Hospedaje</th><th>Consumos</th><th>Saldo antes</th></tr>';
  p.cuDetalleCuenta.forEach(function(f){h+='<tr><td>'+esc(f.hab)+(f.cerrada?' · salida registrada':'')+'</td><td>'+esc(fmtControl(f.controlOrigen))+'</td><td>'+esc(fmtUSD(f.hosp-f.d))+'</td><td>'+esc(fmtUSD(f.cons))+'</td><td>'+esc(fmtUSD(f.neto))+'</td></tr>';});h+='</table><p>Este documento reproduce el pago guardado. No registra otro ingreso.</p></body></html>';return imprimirHTML(h);};
+
+/* Vista de recepción. El responsable sale del mismo contexto que usa el cobro. */
+function cuResponsabilidad(r){
+ var ctx=cuContexto(r),sec=!!(r&&Number(ctx.p.num)!==Number(r.num));
+ return {principal:ctx.p,secundaria:sec,transferida:sec&&!ctx.propia,propia:ctx.propia,asume:!sec?'su cuenta':r.cuentaModo==='hospedaje'?'solo hospedaje':r.cuentaModo==='compartida'?'solo consumos':'hospedaje y consumos'};
+}
+function cuDetalleDeudor(r){
+ var R=cuResponsabilidad(r);if(!R.transferida)return cuDetalle(r);
+ return {list:[r],filas:[{r:r,noches:0,hosp:0,d:0,cons:0,ab:0,pagado:0,neto:0,cuCargos:[]}],tot:0,abo:0,cons:0,hosp:0,saldo:0,abonos:[],cargos:[],raiz:r,cuCuentaId:cuClave(r),cuResponsable:R.principal.num,cuTransferida:true};
+}
+function cuDatosDeudor(r){var R=cuResponsabilidad(r);if(!R.transferida){var g=cuPaquete(r);g.list=g.porHab.map(function(f){return f.r;});return g;}var D=cuDetalleDeudor(r);return Object.assign({},D,{porHab:D.filas,compartidos:[],nochesTot:0,nums:[r.num],uni:false,cuTransferida:true});}
+function cuFichaResumen(r){
+ var unida=cuEsCuenta(r),R=cuResponsabilidad(r),D=unida?cuDetalleDeudor(r):detalleCuentaHab(r);
+ var h='<section class="cu-ficha-resumen" data-cu-saldo="'+Number(D.saldo)+'"><div class="cu-ficha-huesped">'+esc(r.huesped||'Huésped')+'</div><div class="cu-ficha-meta">'+esc(r.personas||1)+' persona(s) · '+esc(r.noches||1)+' noche(s) · Salida: '+esc(r.salida?fechaDDMMYYYY(r.salida):'—')+'</div>';
+ if(R.secundaria)h+='<p class="cu-responsable"><b>A cargo de la principal · Hab. '+esc(R.principal.num)+'</b><br>La principal asume '+esc(R.asume)+'.'+(R.propia?' Aquí solo se cobra '+(r.cuentaModo==='hospedaje'?'el consumo propio.':'el hospedaje propio.'):' Los cargos se consultan aquí, pero se cobran únicamente en la principal.')+'</p>';
+ if(R.transferida)h+='<div class="cu-saldo-transferido">Sin deuda propia</div>';
+ else h+='<div class="cu-saldo-titulo">'+(R.propia?'Saldo propio no transferido':unida?'Saldo de la cuenta responsable':'Saldo pendiente')+'</div><div class="cu-saldo-valor">'+fmtUSD(D.saldo)+'</div><div class="cu-totales"><span>Hospedaje<b>'+fmtUSD(D.hosp)+'</b></span><span>Base de consumos<b>'+fmtUSD(D.cons)+'</b></span><span>Pagos / cobertura CXC<b>'+fmtUSD(D.abo)+'</b></span></div>';
+ h+='</section><div class="cu-ficha-acciones">';
+ if(!R.transferida&&D.saldo>0.009)h+='<button type="button" class="btn-green" data-cu-cobrar="'+Number(r.num)+'">Cobrar'+(R.propia?' parte propia':'')+'</button>';
+ if(R.secundaria)h+='<button type="button" class="btn-blue" data-cu-abrir="'+Number(R.principal.num)+'">Ver principal · '+esc(R.principal.num)+'</button>';
+ h+='<button type="button" class="btn-red" data-cu-salida="'+Number(r.num)+'">Check-out</button><button type="button" class="btn-ghost" data-cu-mas="'+Number(r.num)+'">Más acciones</button></div>';return h;
+}
+function cuFichaEstancias(r){
+ if(!cuEsCuenta(r)||cuResponsabilidad(r).transferida)return '';var D=cuDetalle(r);
+ return '<details class="cu-detalles" data-cu-estancias><summary>Habitaciones y estancias de esta cuenta <span>'+D.filas.length+'</span></summary><div class="cu-detalles-body">'+D.filas.map(function(f){return '<div class="cu-estancia"><b>Hab. '+esc(f.r.num)+(f.r.cuArchivoId?' · Salida registrada':'')+'</b><span>'+esc(f.r.huesped||'')+'</span><small>Hospedaje '+fmtUSD(f.hosp-f.d)+' · Consumos '+fmtUSD(f.cons)+' · Cobertura '+fmtUSD(f.ab)+' · Parte pendiente '+fmtUSD(f.neto)+'</small></div>';}).join('')+'<p class="cu-nota">Son partes de una misma cuenta, no deudas adicionales.</p></div></details>';
+}
+function cuConsumosVista(r){
+ var unida=cuEsCuenta(r),F=unida?cuFuenteDatos(r):{p:r,lista:[r],cargos:cargosDe(r).map(function(c){return {c:c,q:r,origen:cuClave(r)};})},R=cuResponsabilidad(r),out=[];
+ F.cargos.forEach(function(x){var q=F.lista.find(function(z){return cuClave(z)===x.origen;})||x.q;if(R.secundaria&&cuClave(q)!==cuClave(r))return;
+  var sec=cuClave(q)!==cuClave(F.p),trans=sec&&q.cuentaModo!=='hospedaje',paga=trans?F.p:q;
+  // En la principal, los consumos propios de otra habitación no son su deuda.
+  if(!R.secundaria&&sec&&!trans)return;
+  var c=x.c,estado=csEstado(c);
+  if(c.cuPagadoEnCuenta){var D=cuDetalle(paga);estado=D.saldo<=0.009?'Cubierto en la cuenta':'Cuenta con saldo · revisar detalle';}
+  if(trans&&estado==='Pendiente del huésped')estado='En la cuenta principal';
+  var fecha=c.fecha||c.ts||c.fechaStr||'',txt='';if(fecha){var d=new Date(fecha);txt=isNaN(d.getTime())?String(fecha):d.toLocaleString('es-VE');}
+  out.push({c:c,q:q,paga:paga,transferido:trans,estado:estado,fecha:txt,importe:Math.max(0,Number(c.montoUsd)||0)});
+ });return out;
+}
+function cuFichaConsumos(r){
+ var xs=cuConsumosVista(r),base=cuCent(xs.reduce(function(t,x){return t+x.importe;},0)),h='<details class="cu-detalles" data-cu-consumos><summary><span>Consumos <small>'+xs.length+' cargo(s) registrados</small></span><b>'+fmtUSD(base)+'</b></summary><div class="cu-detalles-body"><p class="cu-nota">Importes registrados, no otra deuda. El saldo de arriba ya considera pagos y responsabilidad.</p>';
+ if(!xs.length)h+='<p class="cu-nota">No hay consumos registrados en esta cuenta.</p>';
+ xs.forEach(function(x){var c=x.c,ctl=controlDeCargo(c);h+='<div class="cu-consumo" data-cu-cargo="'+escA(String(c.id||''))+'"><div class="cu-consumo-linea"><b>'+esc(c.tipo||'Consumo')+(c.desc?' · '+esc(c.desc):'')+'</b><b>'+fmtUSD(x.importe)+'</b></div><small>Hab. '+esc(x.q.num)+(x.q.cuArchivoId?' · Salida registrada':'')+(x.fecha?' · '+esc(x.fecha):'')+(ctl?' · Control '+esc(fmtControl(ctl)):'')+'</small><div class="cu-consumo-estado">'+esc(x.estado)+(x.transferido?' · Lo paga la principal · Hab. '+esc(x.paga.num):' · A cargo de Hab. '+esc(x.paga.num))+'</div>';
+  // La acción original se conserva solo para un cargo local sin pago ni archivo.
+  if(!x.q.cuArchivoId&&Number(x.q.num)===Number(r.num)&&!c.pagado&&!c.cuPagadoEnCuenta&&!csEnCxc(c))h+='<button type="button" class="btn-ghost" data-cu-quitar="'+escA(String(c.id||''))+'" data-cu-hab="'+Number(r.num)+'">Quitar consumo</button>';
+  h+='</div>';
+ });if(!r.autorizada||habCortesia(r))h+='<button type="button" class="btn-green" data-cu-agregar="'+Number(r.num)+'">Agregar consumo</button>';
+ return h+'</div></details>';
+}
+function cuFichaAbonos(r){
+ var D=cuEsCuenta(r)?cuDetalleDeudor(r):detalleCuentaHab(r),R=cuResponsabilidad(r);if(R.transferida)return '';
+ var h='<details class="cu-detalles" data-cu-abonos><summary>Abonos y cobertura de la cuenta <b>'+fmtUSD(D.abo)+'</b></summary><div class="cu-detalles-body">';
+ (D.abonos||[]).forEach(function(x){var a=x.a;h+='<div class="cu-estancia"><b>Hab. '+esc(x.hab)+' · '+esc(a.concepto||'Abono')+'</b><small>'+esc(a.fecha||'')+' · Control '+esc(fmtControl(a.control||0))+' · '+fmtUSD(a.montoUsd||0)+(a.cxc?' · Cobertura CXC (no efectivo)':'')+'</small></div>';});
+ return h+'<p class="cu-nota">El total aplicado es el del resumen; los registros conservan su origen.</p></div></details>';
+}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-cu-mas],[data-cu-agregar],[data-cu-quitar],[data-cu-separar],[data-cu-revisar]');if(!b)return;try{if(b.hasAttribute('data-cu-separar'))separarCuenta(Number(b.dataset.cuSeparar));if(b.hasAttribute('data-cu-revisar'))verificarCuentasCerradas();if(b.hasAttribute('data-cu-mas')){var d=document.querySelector('#modal [data-cu-otras]');if(d){d.open=true;d.scrollIntoView({block:'start'});}}if(b.hasAttribute('data-cu-agregar'))agregarCargoModal(Number(b.dataset.cuAgregar));if(b.hasAttribute('data-cu-quitar'))quitarCargoModal(Number(b.dataset.cuHab),b.dataset.cuQuitar,'hab');}catch(e){alert(e.message);}});
+var cuFichaCss=document.createElement('style');cuFichaCss.textContent='.cu-ficha-resumen{padding:14px;border:1px solid #d5e2f2;border-radius:11px;background:#f1f6fc;margin:10px 0}.cu-ficha-huesped{font-size:16px;font-weight:800;overflow-wrap:anywhere}.cu-ficha-meta{font-size:12px;color:#65758b;margin-top:5px}.cu-responsable{font-size:12px;line-height:1.6;background:#fff5df;border-radius:8px;padding:10px;color:#71531d}.cu-saldo-titulo{font-size:12px;margin-top:13px}.cu-saldo-valor{font-size:27px;color:#294e7c;font-weight:800;margin:5px 0 12px}.cu-saldo-transferido{font-size:18px;font-weight:800;color:#247246;margin-top:12px}.cu-totales{display:flex;gap:12px;flex-wrap:wrap;border-top:1px solid #dce5f0;padding-top:10px}.cu-totales span{flex:1;font-size:10px;color:#667891;min-width:110px}.cu-totales b{display:block;font-size:12px;color:#334e73;margin-top:4px}.cu-ficha-acciones{position:sticky;top:0;z-index:3;background:white;padding:10px 0;display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid #e0e7f0;margin-bottom:10px}.cu-ficha-acciones button{flex:1;padding:10px 9px;min-width:105px;font-size:12px}.cu-detalles{border:1px solid #d6e0ed;border-radius:9px;margin:10px 0;overflow:hidden}.cu-detalles>summary{padding:13px 12px;background:#f7f9fc;cursor:pointer;font-size:13px;font-weight:700;list-style:none;display:flex;gap:8px;align-items:center}.cu-detalles>summary:before{content:"▸";color:#587496}.cu-detalles[open]>summary:before{content:"▾"}.cu-detalles>summary::-webkit-details-marker{display:none}.cu-detalles>summary>span:first-child{flex:1}.cu-detalles>summary small{font-size:10px;color:#76859b;display:block;font-weight:400;margin-top:3px}.cu-detalles>summary>b{margin-left:auto;white-space:nowrap}.cu-detalles-body{padding:12px}.cu-nota{font-size:11px;color:#667b97;line-height:1.6}.cu-consumo{padding:10px 0;border-bottom:1px solid #e5ebf2;overflow-wrap:anywhere}.cu-consumo-linea{display:flex;justify-content:space-between;gap:12px;font-size:12px}.cu-consumo-linea>b:last-child{white-space:nowrap}.cu-consumo small{display:block;color:#7d8a9d;font-size:10px;margin:5px 0}.cu-consumo-estado{font-size:11px;color:#42638c;line-height:1.5}.cu-consumo button{font-size:10px;margin-top:7px;padding:5px 8px}.cu-estancia{display:grid;gap:5px;border-bottom:1px solid #e4eaf3;padding:9px 0;font-size:12px;overflow-wrap:anywhere}.cu-estancia small{font-size:11px;color:#73829a;line-height:1.5}#modal .cu-detalles .actions{display:flex;flex-wrap:wrap}@media(max-width:600px){.cu-totales{gap:8px}.cu-totales span{min-width:90px}.cu-consumo-linea{flex-wrap:wrap}.cu-ficha-acciones button{min-width:95px}}';document.head.appendChild(cuFichaCss);
 
 </script>
 </body>
