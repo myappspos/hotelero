@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.34 · 06/12/2026';
+const APP_VERSION = 'v2.35 · 06/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -15168,7 +15168,25 @@ function duracionTurno(t){
   return (h>0?h+'h ':'')+min+'min';
 }
 const KTIPO = { checkin:{t:'Check-in',c:'var(--verde)'}, checkout:{t:'Check-out',c:'var(--rojo)'}, pago:{t:'Cobro',c:'var(--azul2)'}, anulacion:{t:'Cobro ANULADO',c:'var(--rojo)'}, cliente:{t:'Cliente nuevo',c:'var(--gris)'}, cargo:{t:'Consumo',c:'var(--naranja)'}, limpieza:{t:'Limpieza',c:'var(--azul2)'}, cambio:{t:'Cambio de hab.',c:'var(--gris)'}, credito:{t:'A crédito (por cobrar)',c:'#b36b00'}, autorizada:{t:'👑 Autorizada',c:'#7c3aed'}, comidainc:{t:'🍳 Comidas incluidas',c:'#0d7a5f'}, listamanual:{t:'Habitación lista a mano',c:'var(--azul2)'}, espera:{t:'Lista de espera',c:'var(--gris)'}, correccion:{t:'Corrección',c:'var(--naranja)'}, acompanante:{t:'Acompañante agregado',c:'var(--gris)'}, cuenta:{t:'🔗 Cuenta unida',c:'#7c3aed'} };
+
+/* v2.35: selección de cortes para una impresión; estado temporal por negocio/usuario. */
+var KT235={scope:'',ids:new Set()};
+function ktScope235(){var u=session()||{},scope=String(TEN)+'|'+String(u.user||u.nombre||'')+'|'+String(u.rol||'');if(KT235.scope!==scope){KT235.scope=scope;KT235.ids.clear();}var valid=new Set(turnos().map(t=>String(t.id)));KT235.ids.forEach(id=>{if(!valid.has(id))KT235.ids.delete(id);});}
+function ktUpdate235(){ktScope235();var boxes=Array.from(document.querySelectorAll('[data-kt235="one"]'));boxes.forEach(b=>b.checked=KT235.ids.has(b.dataset.turno235));document.querySelectorAll('[data-kt235="all"]').forEach(b=>{var n=boxes.filter(x=>x.checked).length;b.checked=!!boxes.length&&n===boxes.length;b.indeterminate=n>0&&n<boxes.length;});document.querySelectorAll('#kt-count235').forEach(b=>b.textContent=KT235.ids.size+' seleccionado(s)');document.querySelectorAll('[data-kt235="print"]').forEach(b=>b.disabled=!KT235.ids.size);}
+function imprimirTurnosSeleccionados235(){
+ ktScope235();var chosen=turnos().filter(t=>KT235.ids.has(String(t.id)));
+ if(!chosen.length){alert('Selecciona al menos un turno para imprimir.');return;}
+ chosen.sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+ var parser=new DOMParser(),styles='',bodies=[];
+ try{chosen.forEach(function(t,i){var raw=imprimirCortePorTurno(t.id,'html-turnos235');if(!raw)throw Error('No se pudo preparar un corte.');var doc=parser.parseFromString(raw,'text/html');doc.querySelectorAll('script,button').forEach(n=>n.remove());doc.body.querySelectorAll('*').forEach(n=>Array.from(n.attributes).forEach(a=>{if(/^on/i.test(a.name))n.removeAttribute(a.name);}));if(!i)styles=Array.from(doc.querySelectorAll('head style')).map(s=>s.textContent).join('\n');bodies.push('<section class="kt-cut235" data-corte235="'+esc(String(t.id))+'">'+doc.body.innerHTML+'</section>');});}catch(e){alert('No se imprimió ningún corte: '+e.message);return;}
+ var html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Cortes de turnos seleccionados</title><style>'+styles+'\n.kt-cut235 + .kt-cut235{break-before:page;page-break-before:always}@media print{.kt-cut235{break-inside:auto}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body style="zoom:'+esc(escalaImpresion())+'">'+bodies.join('')+'</body></html>';
+ return imprimirHTML(html);
+}
+document.addEventListener('change',function(e){var b=e.target;if(!b.dataset||!b.dataset.kt235)return;ktScope235();if(b.dataset.kt235==='one'){if(b.checked)KT235.ids.add(b.dataset.turno235);else KT235.ids.delete(b.dataset.turno235);}if(b.dataset.kt235==='all')document.querySelectorAll('[data-kt235="one"]').forEach(x=>{if(b.checked)KT235.ids.add(x.dataset.turno235);else KT235.ids.delete(x.dataset.turno235);});ktUpdate235();});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-kt235]');if(!b)return;if(b.dataset.kt235==='print')imprimirTurnosSeleccionados235();if(b.dataset.kt235==='clear'){KT235.ids.clear();ktUpdate235();}});
+
 function renderKardex(){
+  ktScope235();
   let h='';
   const act = turnoActivo();
   const esTitular=!!(session() && session().rol==='recepcion' && (!act || act.usuario===session().user));
@@ -15196,6 +15214,7 @@ function renderKardex(){
   ts.forEach(t=>{ const lbl=t.nombre+' · '+fechaHoraCorta(t.inicio)+(t.fin?(' → '+horaCorta(t.fin)):' (abierto)'); h+='<option value="'+t.id+'"'+(kardexTurnoSel===t.id?' selected':'')+'>'+esc(lbl)+'</option>'; });
   h += '</select></div>';
   const mostrar = kardexTurnoSel ? ts.filter(t=>t.id===kardexTurnoSel) : ts;
+  h += '<div class="kt-tools235" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;padding:12px;background:#fff;border-radius:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-kt235="all" style="width:auto;margin:0"'+(mostrar.length&&mostrar.every(t=>KT235.ids.has(String(t.id)))?' checked':'')+'>Seleccionar todos los turnos mostrados</label><span id="kt-count235">'+KT235.ids.size+' seleccionado(s)</span><button type="button" class="btn-primary" data-kt235="print"'+(!KT235.ids.size?' disabled':'')+'>🖨️ Imprimir seleccionados</button><button type="button" class="btn-ghost" data-kt235="clear">Limpiar selección</button><small style="width:100%;color:#55637a">Cada corte conserva sus detalles y totales y comienza en una página nueva. Cambiar el filtro no borra los turnos marcados.</small></div>';
   mostrar.forEach(t=>{ h += turnoBloque(t); });
   return h;
 }
@@ -15215,6 +15234,7 @@ function turnoBloque(t){
   const _avisoKx=(_usaReal && _cobros.length? '<div style="font-size:11px;color:#b36b00;text-align:right">'+_cobros.length+' cobro(s) · el detalle de abajo no los ten&iacute;a anotados</div>':'');
   let h = '<div style="background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:16px;overflow:hidden">';
   h += '<div style="background:#f3f6fb;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">';
+  h += '<label style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" data-kt235="one" data-turno235="'+esc(String(t.id))+'" style="width:auto;margin:0"'+(KT235.ids.has(String(t.id))?' checked':'')+'>Seleccionar</label>';
   h += '<div style="flex:1;min-width:170px"><b>'+esc(t.nombre)+'</b> '+(t.abierto?'<span style="font-size:11px;color:var(--verde);font-weight:700">● ABIERTO</span>':'')+'<div style="font-size:12px;color:#55637a">'+fechaHoraCorta(t.inicio)+(t.fin?(' → '+fechaHoraCorta(t.fin)):'')+' · '+duracionTurno(t)+'</div></div>';
   h += '<div style="text-align:right"><div style="font-weight:800;color:var(--azul)">'+fmtBs(cobrBs)+'</div><div style="font-size:12px;color:#8893a5">'+fmtUSD(cobrUsd)+' · '+_nPagos+' cobro(s) · '+movs.length+' mov.</div>'+_avisoKx+'</div>';
   h += '<button class="btn-primary" style="padding:6px 12px" onclick="imprimirCortePorTurno(\''+t.id+'\')">🧾 Corte del turno</button>';
@@ -15265,7 +15285,7 @@ function imprimirCortePorTurno(turnoId, _modo){
   const ini=t.inicio, fin=t.fin||new Date().toISOString();
   const movs=pfMovsTurno(t);
   const PF=pfCuadre(t);
-  const pagos=PF.pagos;
+  const pagos=PF.pagos.map(function(p){return Object.assign({},p);});
   const sT=function(k){ return String(k.turnoId)===String(t.id); };
   const deTipo=function(tp){ return movs.filter(k=>k.tipo===tp && (sT(k) || !k.turnoId)); };
   const checkins=deTipo('checkin'), checkouts=deTipo('checkout'), cargos=deTipo('cargo'), anuls=deTipo('anulacion'), creds=movs.filter(function(k){return k.tipo==='credito'||(k.tipo==='cxc'&&k.credUsd!=null);}).map(pfCredito), auts=deTipo('autorizada'), cambios=deTipo('cambio'), lstMan=deTipo('listamanual'), comidas=deTipo('comidainc'), espera=deTipo('espera'), corr=deTipo('correccion'), acomp=deTipo('acompanante');
@@ -15309,6 +15329,7 @@ function imprimirCortePorTurno(turnoId, _modo){
   if(impConfig().mostrarFirmas) h+='<div class="firmas"><div class="firma">Entregado por<br>(Recepcionista: '+esc(t.nombre||'')+')</div><div class="firma">Recibido por<br>(Administración)</div></div>';
   h+='<div style="font-size:11px;color:#667">Cálculo: '+esc(APP_VERSION)+' · fuente: registros de pagos. Los cortes ya enviados se conservan; este documento es una generación nueva.</div>';
   h+=piePaginaHTML()+'</body></html>';
+  if(_modo==='html-turnos235')return h;
   return entregarDoc(h, _modo, {tipo:'corte', titulo:'Corte del turno · '+esc(t.nombre||''), periodo:new Date(ini).toLocaleString('es-VE')+(t.fin?(' → '+new Date(fin).toLocaleString('es-VE')):''), turnoId:t.id});
 }
 function imprimirListadoHabitaciones(){
