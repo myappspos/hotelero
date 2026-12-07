@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.36 · 06/12/2026';
+const APP_VERSION = 'v2.37 · 07/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -1540,18 +1540,58 @@ function reporteAuditoriaControl(){
   const w=window.open('','_blank'); if(!w){ alert('Permite las ventanas emergentes para poder generar el reporte.'); return; }
   w.document.write(html); w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 400);
 }
+/* ====== ADMINISTRACIÓN: MAPA SOLO CONSULTA v2.37 ====== */
+function admMapaPermitido237(){return (session()||{}).rol==='administracion';}
+function admMapaEstado237(r){
+  var e=String(r.estado||'');
+  if(e==='ocupada')return {texto:'Ocupada',color:'#8b2626',fondo:'#fff0f0'};
+  if(e==='libre')return {texto:'Libre',color:'#17623c',fondo:'#eaf8ef'};
+  if(e==='mantenimiento')return {texto:'Mantenimiento',color:'#713a05',fondo:'#fff2df'};
+  if(e==='sucia'||e==='limpieza')return {texto:'Limpieza',color:'#234e8b',fondo:'#edf4ff'};
+  return {texto:'Estado por revisar',color:'#465267',fondo:'#f1f3f6'};
+}
+function admMapaLista237(){return rooms().slice().sort(function(a,b){return String(a.num).localeCompare(String(b.num),'es',{numeric:true});}).map(function(r){var e=admMapaEstado237(r);return {num:String(r.num),texto:e.texto,color:e.color,fondo:e.fondo};});}
+function renderAdmMapa237(){
+  if(!admMapaPermitido237())return '';
+  var list=admMapaLista237();
+  var h='<section aria-label="Mapa de habitaciones de consulta"><div class="section-title">Mapa de habitaciones</div><p style="color:#55637a">Solo consulta · Estado actual de las habitaciones. Las pendientes de limpieza se muestran como Limpieza.</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px"><button type="button" class="btn-primary" data-am237="print">Imprimir listado</button><button type="button" class="btn-gray" data-am237="refresh">Actualizar vista</button></div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px" aria-label="Leyenda de estados">';
+  ['ocupada','libre','mantenimiento','limpieza'].forEach(function(e){var x=admMapaEstado237({estado:e});h+='<span style="padding:7px 12px;border:1px solid '+x.color+';border-radius:8px;background:'+x.fondo+';color:'+x.color+';font-weight:700">'+x.texto+'</span>';});
+  h+='</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">';
+  list.forEach(function(r){h+='<div data-am237-room style="padding:18px 10px;text-align:center;border:2px solid '+r.color+';border-radius:12px;color:'+r.color+';background:'+r.fondo+'"><div style="font-size:23px;font-weight:800">'+esc(r.num)+'</div><div style="font-weight:700;margin-top:7px">'+esc(r.texto)+'</div></div>';});
+  if(!list.length)h+='<p>No hay habitaciones registradas.</p>';
+  return h+'</div></section>';
+}
+function admMapaImpresion237(){
+  if(!admMapaPermitido237())return '';
+  var list=admMapaLista237(),nombre=(hotel()||{}).nombre||'Negocio',fecha=new Date().toLocaleString('es-VE',{timeZone:'America/Caracas'});
+  var h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Listado de habitaciones</title><style>@page{size:auto;margin:15mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#000;font-size:11pt}h1{font-size:17pt;margin:0 0 8px}h2{font-size:14pt;margin:0 0 8px}p{margin:6px 0 16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #555;padding:7px 10px;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}th{background:#eee}footer{font-size:9pt;margin-top:12px}</style></head><body><h1>'+esc(nombre)+'</h1><h2>Listado de habitaciones</h2><p>Fecha y hora: '+esc(fecha)+'</p><table><thead><tr><th>Habitación</th><th>Estado</th></tr></thead><tbody>';
+  list.forEach(function(r){h+='<tr><td>'+esc(r.num)+'</td><td>'+esc(r.texto)+'</td></tr>';});
+  if(!list.length)h+='<tr><td colspan="2">No hay habitaciones registradas.</td></tr>';
+  return h+'</tbody></table><footer>Solo consulta · Las habitaciones pendientes de limpieza se incluyen en Limpieza.</footer></body></html>';
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-am237]');if(!el||!admMapaPermitido237())return;
+  var action=el.getAttribute('data-am237');
+  if(action==='open'){admView='mapa237';render();}
+  if(action==='refresh'){render();}
+  if(action==='print'){var html=admMapaImpresion237();if(html)imprimirHTML(html);}
+});
+/* ====== FIN MAPA SOLO CONSULTA v2.37 ====== */
 function renderAdministracion(){
   const c=document.getElementById('content');
   if(admView==='cxc' && !cxcAdminOn()) admView='bandeja';
   // Sub-vistas: bandeja de envíos y CXC (crédito)
   let tabsTop='<div class="tabs-wrap"><div class="tabs">';
   tabsTop+='<div class="tab '+(admView==='bandeja'?'active':'')+'" onclick="admView=\'bandeja\';render()">📥 Bandeja</div>';
+  tabsTop+='<button type="button" class="tab '+(admView==='mapa237'?'active':'')+'" data-am237="open">Mapa de habitaciones</button>';
   if(cxcAdminOn()) tabsTop+='<div class="tab '+(admView==='cxc'?'active':'')+'" onclick="admView=\'cxc\';render()">💳 CXC</div>';
   if(autorizadasOn()) tabsTop+='<div class="tab '+(admView==='autorizadas'?'active':'')+'" onclick="admView=\'autorizadas\';render()">👑 Autorizadas</div>';
   tabsTop+='<div class="tab '+(admView==='servicio'?'active':'')+'" onclick="admView=\'servicio\';render()">🍽️ Servicio a la habitación</div>';
   tabsTop+='<div class="tab '+(admView==='pagos'?'active':'')+'" onclick="admView=\'pagos\';render()">💳 Reporte de pagos</div>';
   tabsTop+='<div class="tab '+(admView==='guia'?'active':'')+'" onclick="admView=\'guia\';render()">📘 Guía de uso</div>';
   tabsTop+='</div></div>';
+  if(admView==='mapa237'){ c.innerHTML = tabsTop + renderAdmMapa237(); return; }
   if(admView==='cxc'){ c.innerHTML = tabsTop + renderCxC(); return; }
   if(admView==='autorizadas'){ if(!autorizadasOn()) admView='bandeja'; else { c.innerHTML = tabsTop + renderAutorizadasAdmin(); return; } }
   if(admView==='servicio'){ c.innerHTML = tabsTop + renderServicioAdmin(); return; }
