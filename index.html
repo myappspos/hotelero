@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.37 · 07/12/2026';
+const APP_VERSION = 'v2.38 · 08/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -3511,6 +3511,7 @@ function renderReservas(){
   let h='<div style="background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:18px">';
   h+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px">';
   h+='<div class="section-title" style="margin:0;font-size:16px">📅 Reservas</div>';
+  if(resPrintPermitido238())h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-primary" data-res-print238>Imprimir listado (Epson LX-300)</button><button type="button" class="btn-ghost" data-res-preview238>Ver listado para imprimir</button></div>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-ghost" style="padding:9px 14px" onclick="resumenCanalModal()">📊 Resumen por canal</button><button class="btn-primary" style="padding:9px 16px" onclick="nuevaReservaModal()">➕ Nueva reserva</button></div></div>';
   h+='<p style="margin:0 0 14px;color:#55637a;line-height:1.6;font-size:13.5px">Cuando un huésped reserva por teléfono o por la web se crea un <b>número localizador</b> (ej. <b>LR-ABCDE</b>). Al llegar, busçalo aquí y haz el check-in en un clic.</p>';
   h+='<input id="res-buscar" value="'+escA(resBuscar)+'" oninput="resBuscar=this.value;filtrarReservas()" placeholder="🔍 Buscar empresa, localizador, huésped, documento o habitación..." style="width:100%;padding:12px 14px;border:1.5px solid #d7deea;border-radius:10px;font-size:15px;box-sizing:border-box">';
@@ -3634,6 +3635,81 @@ function imprimirResumenCanal(){
   if(d.res.booking>0) t+='<p style="font-family:sans-serif">Booking: '+d.res.booking+' reservas · comisión estimada '+fmtUSD(d.comision)+'</p>';
   imprimirHTML(t);
 }
+/* ====== RESERVAS: LISTADO EPSON CARTA v2.38 ====== */
+function resListaImprimir238(q){
+  q=(q||'').trim().toLowerCase();
+  let list=reservas().slice();
+  if(q){
+    const strip=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const words=q.split(/\s+/).filter(Boolean);
+    list=list.filter(r=>{
+      const campos=strip([r.loc,r.nombre,r.apellido,r.telefono,r.correo,r.empresaRef,resEmpresa215(r),resHabsDe(r).map(function(x,i){var e=resIngreso207(r,i);return e?e.num:x.hab;}).join(' ')].join(' '));
+      const docN=normDoc(r.docNum);
+      return words.every(w=>campos.includes(strip(w)) || (normDoc(w) && docN.includes(normDoc(w))));
+    });
+  }
+  const orden={pendiente:0,ingresada:1,noshow:2,cancelada:3};
+  list.sort((a,b)=>{ const d=(orden[a.estado]||0)-(orden[b.estado]||0); if(d) return d; return String(a.fechaEntrada||'').localeCompare(String(b.fechaEntrada||'')); });
+  /* [RESERVAS-SEPARADAS] Se separan por grupo: por llegar / ya ingresaron / cerradas */
+  list=list.filter(resFiltro215);
+  if(resFiltroEstado){ list=list.filter(function(r){ if(resFiltroEstado==='activas')return r.estado==='pendiente'||r.estado==='ingresada';if(resFiltroEstado==='parcial')return r.estado==='pendiente'&&resIngresos207(r).length>0;var g=(r.estado==='pendiente'?'pendiente':(r.estado==='ingresada'?'ingresada':'cerrada')); return g===resFiltroEstado; }); }
+  return list;
+}
+function resPrintPermitido238(){var s=session();return !!s&&(s.rol==='recepcion'||s.rol==='supervisor'||esMaster(s.rol));}
+function resCamposPrint238(r){
+  var hs=resHabsDe(r),nombre=((r.nombre||'')+' '+(r.apellido||'')).trim();
+  if(!nombre&&r.tipoReserva==='empresa')nombre=resEmpresa215(r)||'Empresa';
+  var habs=hs.map(function(x,i){var e=resIngreso207(r,i);return e&&e.num?String(e.num):(x.hab?String(x.hab):(x.tipo||'Sin asignar'));}).join(' / ');
+  var adultos=Number(r.personas)||hs.reduce(function(n,x){return n+(Number(x.personas)||0);},0);
+  var ninos=Number(r.ninos)||hs.reduce(function(n,x){return n+(Number(x.ninos)||0);},0);
+  var cant=adultos+ninos;
+  var estado={pendiente:'Pendiente',ingresada:'Ingresada',cancelada:'Cancelada',noshow:'No se presentó'}[r.estado]||'Estado por revisar';
+  if(r.estado==='pendiente'&&resIngresos207(r).length)estado='Llegada parcial';
+  return {loc:r.loc||'-',nombre:nombre||'Sin nombre',habs:habs||'Sin asignar',personas:cant>0?String(cant):'Sin dato',entrada:r.fechaEntrada?fechaDDMMYYYY(r.fechaEntrada):'-',salida:r.fechaSalida?fechaDDMMYYYY(r.fechaSalida):'-',estado:estado};
+}
+function resTextoPrint238(){
+  var list=resListaImprimir238(resBuscar),rule='-'.repeat(80),pages=[],lines=[],page=0,limit=58;
+  var fecha=new Date().toLocaleString('es-VE',{timeZone:'America/Caracas'});
+  var estados={activas:'Activas',pendiente:'Por llegar',parcial:'Llegadas parciales',ingresada:'Ya ingresaron',cerrada:'Histórico', '':'Todas'};
+  var fechas={hoy:'Hoy',manana:'Mañana',proximas:'Después de mañana',vencida:'Llegadas vencidas', '':'Cualquier fecha'};
+  var tipos={persona:'Personas',empresa:'Empresas','':'Personas y empresas'};
+  function nueva(){page++;lines=['','',''];
+    [hotelNombre(),'LISTADO DE RESERVAS','IMPRESO: '+fecha,
+      'ESTADO: '+(estados[resFiltroEstado]||resFiltroEstado)+' | LLEGADA: '+(fechas[resFiltroFecha215]||resFiltroFecha215),
+      'TIPO: '+(tipos[resFiltroTipo215]||resFiltroTipo215),
+      'BUSQUEDA: '+(resBuscar||'Sin búsqueda')].forEach(function(x){lines=lines.concat(epPartir(x,80));});
+    lines.push('PAGINA '+page,rule);
+    lines=lines.concat(epFila(['RESERVA','HUESPED','HAB./TIPO','PERSONAS'],[15,29,21,12]));
+    lines=lines.concat(epFila(['','ENTRADA','SALIDA','ESTADO'],[15,15,15,32]));lines.push(rule);
+    if(lines.length>25)throw Error('La búsqueda o el nombre del negocio es demasiado largo. Acorta la búsqueda para imprimir.');
+  }
+  function cerrar(){pages.push(lines.join('\r\n')+'\r\n');}
+  nueva();
+  list.forEach(function(r){var f=resCamposPrint238(r);
+    var block=epFila([f.loc,f.nombre,f.habs,f.personas],[15,29,21,12]).concat(epFila(['',f.entrada,f.salida,f.estado],[15,15,15,32]),[rule]);
+    if(block.length>limit-25)throw Error('Una reserva tiene demasiadas habitaciones o un nombre excesivamente largo para esta hoja.');
+    if(lines.length+block.length>limit){cerrar();nueva();}lines=lines.concat(block);
+  });
+  if(!list.length)lines.push('SIN RESERVAS CON LOS FILTROS SELECCIONADOS.');
+  if(lines.length+3>limit){cerrar();nueva();}
+  lines.push('',rule,'TOTAL DE RESERVAS LISTADAS: '+list.length);cerrar();
+  return 'OREATE-EPSON-TEXTO/1\r\n'+pages.join('\f')+'\f';
+}
+function resHTMLPrint238(){
+  var text=resTextoPrint238().replace(/^OREATE-EPSON-TEXTO\/1\r\n/,'');
+  var pages=text.split('\f').filter(function(x){return !!x;});
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Listado de reservas</title><style>@page{size:letter portrait;margin:8mm}body{margin:0;color:#000;background:#fff}pre{font:10pt/1.2 "Courier New",monospace;font-weight:bold;white-space:pre;margin:0}section{break-after:page}section:last-child{break-after:auto}@media screen{body{max-width:200mm;margin:8mm auto}}@media print{section{page-break-after:always}section:last-child{page-break-after:auto}}</style></head><body>'+pages.map(function(x){return '<section><pre>'+esc(x)+'</pre></section>';}).join('')+'</body></html>';
+}
+function imprimirReservas238(){
+  if(!resPrintPermitido238())return;
+  if(!resListaImprimir238(resBuscar).length){alert('No hay reservas con los filtros seleccionados para imprimir.');return;}
+  try{return epDescargar(resTextoPrint238(),'RESERVAS');}catch(e){alert(e.message);}
+}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-res-print238],[data-res-preview238]');if(!b||!resPrintPermitido238())return;
+  if(b.hasAttribute('data-res-print238'))imprimirReservas238();
+  else{try{var w=window.open('','_blank');if(!w){alert('Permite las ventanas emergentes para ver el listado.');return;}w.document.write(resHTMLPrint238());w.document.close();w.focus();}catch(e){alert(e.message);}}
+});
+/* ====== FIN LISTADO RESERVAS v2.38 ====== */
 function reservaRows(q){
   q=(q||'').trim().toLowerCase();
   let list=reservas().slice();
