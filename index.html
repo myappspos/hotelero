@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.41 · 08/12/2026';
+const APP_VERSION = 'v2.42 · 08/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -2713,9 +2713,9 @@ function esCuadritoUnido(r){
   if(!r || r.estado!=='ocupada' || !r.cuentaCon) return false;
   try{ return cuentaDeHab(r)!=='yo'; }catch(e){ return false; }
 }
-function roomCard(r){
-  r=migrarAbonosControl(r);
-  const e = ESTADOS[r.estado];
+function roomCard(r,soloConsulta242){
+  r=soloConsulta242?JSON.parse(JSON.stringify(r)):migrarAbonosControl(r);
+  const e = ESTADOS[r.estado]||{c:"e-mantenimiento",t:"Estado por revisar"};
   let badge='';
   if(r.estado==='ocupada' && habSinPagar(r)){
     /* [CUADRE] lo que se pide aqui es exactamente lo mismo que sale en Cobrar */
@@ -2731,7 +2731,7 @@ function roomCard(r){
   }
   return '<div class="room '+e.c+(esCuadritoUnido(r)?' unida':'')+'" onclick="abrirHab('+r.num+')"><div class="dot"></div>'+badge+chipUnidaHab(r)+
     (resPendHab(r.num,true).length?'<div style="background:#fff8e1;color:#795800;border-radius:5px;padding:3px;font-size:9px;line-height:1.3;overflow-wrap:anywhere">🔒 Apartada · '+esc(resPendHab(r.num,true)[0].loc)+'<br>Llega '+esc(fmtFechaCorta(resPendHab(r.num,true)[0].fechaEntrada))+'</div>':'')+
-    '<div class="num">'+r.num+(r.autorizada?' 👑':'')+'</div><div class="st">'+e.t+'</div><div class="st" style="opacity:.8;font-size:9.5px">'+(r.tipo||'')+'</div></div>';
+    '<div class="num">'+r.num+(r.autorizada?' 👑':'')+'</div><div class="st">'+e.t+'</div><div class="st" style="opacity:.8;font-size:9.5px">'+esc(r.tipo||'')+'</div></div>';
 }
 function saldoDeHab(r){
 if(typeof cuEsCuenta==='function'&&cuEsCuenta(r)){return cuDetalleDeudor(r).saldo;}
@@ -19669,6 +19669,21 @@ renderReportePagos=function(){return rpHTML241();};admRepHTML=function(){return 
 document.addEventListener('change',function(e){var el=e.target;if(!el.matches('[data-rp241]')||!rpPermit241())return;var s=rpState241(),a=el.dataset.rp241;if(a==='fecha'){s.fecha=el.value;s.ids=[];s.sin=false;var list=rpFiltroTurnos241();if(list[0])s.ids=[String(list[0].id)];render();}if(a==='turno'){s.sin=false;if(el.checked){if(!s.ids.includes(el.value))s.ids.push(el.value);}else s.ids=s.ids.filter(function(x){return x!==el.value;});render();}});
 document.addEventListener('click',function(e){var b=e.target.closest('button[data-rp241]');if(!b||!rpPermit241())return;var a=b.dataset.rp241,s=rpState241();if(a==='todas'){s.fecha='';s.sin=false;render();}if(a==='ver'){s.sin=false;render();}if(a==='sin'){s.sin=true;render();}if(a==='print')rpOutput241('imprimir');if(a==='download')rpOutput241('download');if(a==='csv')rpExport241();if(a==='send')rpOutput241('enviar');});
 /* ===== FIN REPORTE DE PAGOS POR TURNO v2.41 ===== */
+
+/* ===== ADMINISTRACIÓN RESUMEN IGUAL A RECEPCIÓN v2.42 ===== */
+var AM242={};
+function amState242(){var k=String(TEN)+'|'+String((session()||{}).user||'');return AM242[k]||(AM242[k]={estado:'',tipo:'',num:''});}
+function amFiltros242(fn){var s=amState242(),old=[habFiltroEstado,habFiltroTipo,habFiltroNum,habSoloDisp,habSoloOcup];habFiltroEstado=s.estado;habFiltroTipo=s.tipo;habFiltroNum=s.num;habSoloDisp=false;habSoloOcup=false;try{return fn();}finally{[habFiltroEstado,habFiltroTipo,habFiltroNum,habSoloDisp,habSoloOcup]=old;}}
+function amSeguro242(html,controls){var box=document.createElement('div');box.innerHTML=html;box.querySelectorAll('*').forEach(function(el){var click=el.getAttribute('onclick')||'';if(controls&&el.tagName==='BUTTON'){var m=click.match(/^setHabFiltroEstado\('([^']*)'\)/);if(m){el.dataset.am242='estado';el.dataset.estado242=m[1];}}if(controls&&el.tagName==='INPUT'){el.dataset.am242='num';el.id='am-buscar242';}if(controls&&el.tagName==='SELECT')el.dataset.am242='tipo';if(controls&&el.tagName==='A'){el.dataset.am242='clear';el.removeAttribute('href');el.setAttribute('role','button');el.setAttribute('tabindex','0');}Array.from(el.attributes).forEach(function(a){if(/^on/i.test(a.name))el.removeAttribute(a.name);});});return box.innerHTML;}
+function amCard242(r){var box=document.createElement('div');box.innerHTML=amSeguro242(roomCard(r,true),false);var card=box.firstElementChild;if(card){card.setAttribute('data-am237-room','');card.setAttribute('aria-label','Habitación '+String(r.num)+' · '+((ESTADOS[r.estado]||{}).t||r.estado));card.style.cursor='default';}return box.innerHTML;}
+renderAdmMapa237=function(){if(!admMapaPermitido237())return '';return amFiltros242(function(){var s=amState242(),filtered=!!(s.estado||s.tipo||s.num),h='<style>.am-map242 .room .st{overflow-wrap:anywhere;white-space:normal}</style><section class="am-map242" aria-label="Resumen de habitaciones de consulta"><div class="section-title">Resumen de habitaciones</div><p style="color:#55637a">Solo consulta · Misma información del mapa de Recepción. No se pueden modificar habitaciones ni cuentas desde esta vista.</p>'+amSeguro242(statsBar(),true);if(!filtered)h+=legend();h+='<div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 4px"><button type="button" class="btn-gray" data-am237="print">Imprimir listado · impresora normal</button><button type="button" class="btn-ghost" data-am237="refresh">Actualizar vista</button></div>'+amSeguro242(filtroTipoBar(),true);var n=0;pisos().forEach(function(p){var list=rooms().filter(function(r){return r.piso===p&&habPasaFiltro(r);});if(filtered&&!list.length)return;n+=list.length;h+='<div class="floor"><h3>Piso '+esc(String(p))+'</h3><div class="rooms">';list.forEach(function(r){h+=amCard242(r);});h+='</div></div>';});if(!n)h+='<div class="empty">'+(filtered?'No hay habitaciones que coincidan con la búsqueda.':'No hay habitaciones registradas.')+'</div>';return h+'</section>';});};
+function listadoModelo242(){var rs=rooms().slice().sort(function(a,b){return String(a.num).localeCompare(String(b.num),'es',{numeric:true});}),count=function(states){return rs.filter(function(r){return states.includes(r.estado);}).length;};return {ocupadas:count(['ocupada']),limpieza:count(['sucia','limpieza']),mantenimiento:count(['mantenimiento']),libres:count(['libre']),rows:rs.map(function(r){var occupied=r.estado==='ocupada',ctrl=parseInt(r.control)||0;return [String(r.num),(ESTADOS[r.estado]||{}).t||String(r.estado||'-'),ctrl?fmtControl(ctrl):'-',occupied?r.huesped||'-':'-',occupied?r.noches||'-':'-',occupied&&r.salida?fechaDDMMYYYY(r.salida):'-'];})};}
+admMapaImpresion237=function(){if(!admMapaPermitido237())return '';var m=listadoModelo242(),s=session()||{},h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Listado de habitaciones y huéspedes</title><style>@page{size:letter landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;font:10pt/1.35 Arial,sans-serif;color:#111}h1{font-size:17pt;margin:0 0 5mm;overflow-wrap:anywhere}h2{font-size:13pt;margin:0 0 4mm}p{margin:3mm 0;overflow-wrap:anywhere}.totales242{display:flex;flex-wrap:wrap;gap:6mm;margin:4mm 0}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #777;padding:2mm;text-align:left;overflow-wrap:anywhere}thead{display:table-header-group}tr{break-inside:avoid}th{background:#eee}footer{margin-top:7mm;font-size:9pt}.firmas242{display:flex;gap:25mm;margin-top:15mm;break-inside:avoid}.firmas242 span{flex:1;border-top:1px solid #333;padding-top:2mm;text-align:center}@media screen{body{max-width:1100px;margin:20px auto;padding:15px}}</style></head><body><h1>'+esc(hotelNombre())+'</h1><h2>LISTADO DE HABITACIONES Y HUÉSPEDES</h2><p>Fecha y hora: '+esc(new Date().toLocaleString('es-VE',{timeZone:'America/Caracas'}))+'<br>Impreso por: '+esc(s.nombre||s.user||'-')+'</p><div class="totales242"><span>Ocupadas: <b>'+m.ocupadas+'</b></span><span>Por limpiar / en limpieza: <b>'+m.limpieza+'</b></span><span>Mantenimiento: <b>'+m.mantenimiento+'</b></span><span>Libres: <b>'+m.libres+'</b></span></div><p>Habitaciones ocupadas con el nombre del huésped (para seguridad). Se incluyen todas las habitaciones, igual que en el listado de Recepción.</p><table><colgroup><col style="width:7%"><col style="width:17%"><col style="width:12%"><col style="width:43%"><col style="width:7%"><col style="width:14%"></colgroup><thead><tr>'+['Hab.','Estado','N.º control','Huésped','Noches','Salida'].map(function(v){return '<th>'+esc(v)+'</th>';}).join('')+'</tr></thead><tbody>';m.rows.forEach(function(row){h+='<tr>'+row.map(function(v){return '<td>'+esc(String(v))+'</td>';}).join('')+'</tr>';});if(!m.rows.length)h+='<tr><td colspan="6">No hay habitaciones registradas.</td></tr>';return h+'</tbody></table><div class="firmas242"><span>Recepción</span><span>Seguridad</span></div><footer>Solo consulta · Listado del estado actual. Formato Carta para impresora normal.</footer></body></html>';};
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-am242]');if(!b||!admMapaPermitido237())return;var a=b.dataset.am242,s=amState242();if(a==='estado'){var e=b.dataset.estado242;s.estado=s.estado===e?'':e;s.tipo='';s.num='';render();}if(a==='clear'){s.estado='';s.tipo='';s.num='';render();}});
+document.addEventListener('change',function(ev){var b=ev.target;if(b.dataset.am242!=='tipo'||!admMapaPermitido237())return;amState242().tipo=b.value;render();});
+document.addEventListener('input',function(ev){var b=ev.target;if(b.dataset.am242!=='num'||!admMapaPermitido237())return;amState242().num=b.value.replace(/[^0-9]/g,'');render();var input=document.getElementById('am-buscar242');if(input){input.focus();var v=input.value;input.value='';input.value=v;}});
+document.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target.dataset.am242==='clear'){ev.preventDefault();ev.target.click();}});
+/* ===== FIN ADMINISTRACIÓN RESUMEN v2.42 ===== */
 
 </script>
 </body>
