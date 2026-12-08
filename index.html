@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.43 · 08/12/2026';
+const APP_VERSION = 'v2.44 · 09/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -19728,6 +19728,53 @@ var diUpdate243=updateRoom;updateRoom=function(num,patch){var r=findRoom(num),ex
 var diShowLatestRender243=render;render=function(){var v=diShowLatestRender243.apply(this,arguments);var id=DI243.ultimos[String(TEN)],d=diBuscar243(id),c=document.getElementById('content');if(d&&c&&['recepcion','supervisor'].includes((session()||{}).rol)&&!document.getElementById('di-ultimo243')){var box=document.createElement('div');box.id='di-ultimo243';box.style.cssText='padding:14px;border:1px solid #b8ccdd;border-radius:10px;margin:12px 0;background:#f1f6fa';box.innerHTML='<b>Documento interno emitido: '+esc(d.numero)+'</b><p>Hab. '+esc(String(d.modelo.room.num))+' · Disponible también en Administración.</p>'+diBotones243(d);c.prepend(box);}return v;};
 /* ===== FIN DOCUMENTOS INTERNOS v2.43 ===== */
 
+/* ===== SELECTOR DE TURNOS v2.44 ===== */
+function rpUsuario244(t){return String(t.usuario||t.nombre||'Sin usuario');}
+function rpInit244(){var s=rpState241();if(!s.ui244){var f=s.fecha||'';s.ui244={desde:f,hasta:f,usuario:'',estado:''};}return s;}
+function rpFiltro244(){
+ var s=rpInit244(),f=s.ui244;
+ return rpTurnos241().filter(function(t){
+  var d=rpFecha241(t.inicio);
+  if(f.desde&&(!d||d<f.desde))return false;
+  if(f.hasta&&(!d||d>f.hasta))return false;
+  if(f.usuario&&rpUsuario244(t)!==f.usuario)return false;
+  if(f.estado==='abierto'&&t.fin)return false;
+  if(f.estado==='cerrado'&&!t.fin)return false;
+  return true;
+ });
+}
+rpFiltroTurnos241=rpFiltro244;
+var RP244CSS='.rp-picker244 h3{margin:0 0 10px}.rp-f244{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.rp-f244 label{font-weight:700;font-size:13px}.rp-f244 input,.rp-f244 select{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:40px;font-size:14px}.rp-t244{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.rp-t244 .btn-ghost,.rp-t244 .btn-primary,.rp-t244 .btn-gray{padding:9px 13px}.rp-l244{max-height:380px;overflow:auto;border:1px solid #c9d6e5;border-radius:10px;background:#fff}.rp-l244 table{width:100%;border-collapse:collapse}.rp-l244 th{position:sticky;top:0;background:#e8f0f9;text-align:left;z-index:1}.rp-l244 th,.rp-l244 td{padding:2px 10px;border-bottom:1px solid #dde5ef;font-size:13.5px;line-height:1.25;vertical-align:middle}.rp-l244 tr.selected244{background:#e6f2ff}.rp-l244 input[type=checkbox]{width:24px;height:24px;cursor:pointer;vertical-align:middle;margin:0 10px 0 0}.rp-l244 label{display:flex;align-items:center;cursor:pointer;font-weight:700;padding:10px 0;min-height:34px}.rp-b244{display:inline-block;border-radius:14px;padding:4px 10px;background:#eef1f5;font-weight:700;white-space:nowrap;font-size:12.5px}.rp-b244.rp-ab244{background:#d9f3e3;color:#14602f}.rp-c244{margin:10px 0;padding:11px 13px;background:#e6effa;border-left:4px solid #23659b;border-radius:8px;font-weight:700}.rp-h244{font-size:13px;color:#4f6178;margin:8px 0}.rp-sel244{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}.rp-chip244{background:#fff;border:1px solid #c3d5e8;border-radius:16px;padding:4px 10px;font-size:12.5px}@media(max-width:760px){.rp-f244{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-l244 table{min-width:680px}}';
+function rpPicker244(){
+ var s=rpInit244(),f=s.ui244,list=rpFiltro244(),users=Array.from(new Set(rpTurnos241().map(rpUsuario244))).sort(),vis={};list.forEach(function(t){vis[String(t.id)]=1;});var fuera=s.ids.filter(function(id){return !vis[id];});
+ var h='<style>'+RP244CSS+'</style><div class="rp-picker241 rp-picker244"><h3>Escoge los turnos que quieres incluir</h3><div class="rp-f244"><label>Desde<input type="date" data-rp244-filter="desde" value="'+escA(f.desde)+'"></label><label>Hasta<input type="date" data-rp244-filter="hasta" value="'+escA(f.hasta)+'"></label><label>Usuario<select data-rp244-filter="usuario"><option value="">Todos</option>';
+ users.forEach(function(u){h+='<option value="'+escA(u)+'"'+(f.usuario===u?' selected':'')+'>'+esc(u)+'</option>';});
+ h+='</select></label><label>Estado<select data-rp244-filter="estado"><option value="">Todos</option><option value="abierto"'+(f.estado==='abierto'?' selected':'')+'>Abierto</option><option value="cerrado"'+(f.estado==='cerrado'?' selected':'')+'>Cerrado</option></select></label></div><div class="rp-t244"><button type="button" class="btn-ghost" data-rp244="hoy">Hoy</button><button type="button" class="btn-ghost" data-rp244="ayer">Ayer</button><button type="button" class="btn-ghost" data-rp244="semana">Últimos 7 días</button><button type="button" class="btn-ghost" data-rp244="todos">Todas las fechas</button></div>';
+ if(f.desde&&f.hasta&&f.desde>f.hasta)h+='<p role="alert" class="rp-warn241">La fecha “Desde” no puede ser posterior a “Hasta”. Corrige el rango para ver los turnos.</p>';
+ h+='<div class="rp-t244"><button type="button" class="btn-primary" data-rp244="seleccionar"'+(!list.length?' disabled':'')+'>Seleccionar los '+list.length+' turnos filtrados</button><button type="button" class="btn-gray" data-rp244="limpiar">Limpiar selección</button></div><div class="rp-l244"><table><thead><tr><th style="min-width:150px">Turno</th><th>Usuario</th><th>Apertura</th><th>Cierre</th><th>Estado</th></tr></thead><tbody>';
+ list.forEach(function(t){var id=String(t.id),on=s.ids.indexOf(id)>=0;h+='<tr data-rp244-fila="'+escA(id)+'"'+(on?' class="selected244"':'')+'><td><label><input type="checkbox" data-rp241="turno" value="'+escA(id)+'"'+(on?' checked':'')+'>'+esc(id)+'</label></td><td>'+esc(rpUsuario244(t))+'</td><td>'+esc(rpFechaHora241(t.inicio))+'</td><td>'+esc(t.fin?rpFechaHora241(t.fin):'Sin cerrar')+'</td><td><span class="rp-b244'+(t.fin?'':' rp-ab244')+'">'+(t.fin?'Cerrado':'Abierto')+'</span></td></tr>';});
+ if(!list.length)h+='<tr><td colspan="5">No hay turnos con estos filtros. Prueba con otras fechas o pulsa “Todas las fechas”.</td></tr>';
+ h+='</tbody></table></div><div class="rp-c244" role="status" aria-live="polite">Tienes '+s.ids.length+' turno(s) seleccionado(s)'+(fuera.length?' · '+fuera.length+' fuera de estos filtros':'')+'</div>';
+ h+='<p class="rp-h244" data-rp244-pending></p><p class="rp-h244">Mostrando '+list.length+' turno(s). Marca los que necesitas. Imprimir, descargar y enviar incluyen TODOS los turnos marcados, aunque cambies el filtro.</p>';
+ h+='<div class="rp-actions241"><button type="button" class="btn-primary" data-rp241="ver">Ver reporte ('+s.ids.length+')</button><button type="button" class="btn-gray" data-rp241="print">Imprimir / PDF</button><button type="button" class="btn-ghost" data-rp241="download">Descargar reporte</button><button type="button" class="btn-ghost" data-rp241="csv">Descargar CSV / Excel</button>';
+ if(!window.__consulta&&!esMaster((session()||{}).rol))h+='<button type="button" class="btn-green" data-rp241="send">Enviar a Administración</button>';
+ return h+'<button type="button" class="btn-ghost" data-rp241="sin">Ver movimientos sin turno identificado</button></div></div>';
+}
+rpHTML241=function(){if(!rpPermit241())return '';rpInit244();var s=rpState241(),chosen=rpSeleccion241();var h='<div class="section-title">Reporte de pagos por turno</div><p>Busca por día de apertura y marca uno o varios turnos. Cada turno sale completo y se imprime aparte; no se mezclan cajas aunque cruce medianoche.</p>'+rpPicker244();if(s.sin)return h+rpSinHTML241();return h+(chosen.length?chosen.map(function(t){return rpPanel241(rpData241(t));}).join(''):'<p>Selecciona al menos un turno para ver su reporte.</p>');};
+function rpRefresh244(){var box=document.querySelector('.rp-picker244');if(!box)return;var sc=box.querySelector('.rp-l244');sc=sc?sc.scrollTop:0;box.outerHTML=rpPicker244();var n=document.querySelector('.rp-picker244 .rp-l244');if(n)n.scrollTop=sc;}
+function rpMark244(){var s=rpInit244(),vis={};rpFiltro244().forEach(function(t){vis[String(t.id)]=1;});var fuera=s.ids.filter(function(id){return !vis[id];});document.querySelectorAll('.rp-picker244').forEach(function(el){el.querySelectorAll('input[data-rp241="turno"]').forEach(function(cb){var on=s.ids.indexOf(cb.value)>=0;cb.checked=on;var tr=cb.closest('tr');if(tr)tr.classList.toggle('selected244',on);});var c=el.querySelector('.rp-c244');if(c)c.textContent='Tienes '+s.ids.length+' turno(s) seleccionado(s)'+(fuera.length?' · '+fuera.length+' fuera de estos filtros':'');var hint=el.querySelector('[data-rp244-pending]');if(hint)hint.textContent='Selección modificada. Pulsa Ver reporte para actualizar la vista de abajo.';var v=el.querySelector('[data-rp241="ver"]');if(v)v.textContent='Ver reporte ('+s.ids.length+')';});}
+document.addEventListener('change',function(e){var el=e.target;if(!el||!el.matches||!rpPermit241())return;if(el.matches('.rp-picker244 input[data-rp241="turno"]')){var s=rpInit244();s.sin=false;if(el.checked){if(s.ids.indexOf(el.value)<0)s.ids.push(el.value);}else s.ids=s.ids.filter(function(id){return id!==el.value;});rpMark244();e.stopPropagation();return;}if(el.matches('[data-rp244-filter]')){var st=rpInit244();st.ui244[el.dataset.rp244Filter]=el.value;st.fecha='';rpRefresh244();e.stopPropagation();}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-rp244]');if(!b||!rpPermit241())return;var s=rpInit244(),a=b.dataset.rp244;e.stopPropagation();
+ if(a==='seleccionar'){rpFiltro244().forEach(function(t){var id=String(t.id);if(s.ids.indexOf(id)<0)s.ids.push(id);});s.sin=false;rpMark244();return;}
+ if(a==='limpiar'){s.ids=[];s.sin=false;rpMark244();return;}
+ var hoy=rpFecha241(Date.now()),d=new Date(hoy+'T12:00:00Z');function off(n){var x=new Date(d);x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
+ if(a==='todos'){s.ui244={desde:'',hasta:'',usuario:'',estado:''};}
+ else if(a==='hoy'){s.ui244.desde=hoy;s.ui244.hasta=hoy;}
+ else if(a==='ayer'){s.ui244.desde=off(-1);s.ui244.hasta=off(-1);}
+ else if(a==='semana'){s.ui244.desde=off(-6);s.ui244.hasta=hoy;}
+ else return;
+ s.fecha='';rpRefresh244();},true);
+/* ===== FIN SELECTOR v2.44 ===== */
 </script>
 </body>
 </html>
