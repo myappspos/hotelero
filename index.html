@@ -579,7 +579,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.40 · 08/12/2026';
+const APP_VERSION = 'v2.41 · 08/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -1019,7 +1019,7 @@ const PERMISOS_CATALOGO=[
   ['verTablero','Ver el Tablero del día','Muestra la pestaña “Tablero del día” con el resumen de hoy: llegadas, salidas, pagos pendientes y limpieza, de un vistazo.'],
   ['verCxC','Ver y registrar CXC (crédito)','Muestra la pestaña “CXC” para anotar y cobrar las deudas a crédito de empresas o huéspedes.'],
   ['anularPagos','Anular cobros en caja','Permite borrar/anular un cobro ya registrado en Caja.'],
-  ['verReportePagos','Ver el reporte de pagos por fechas','Muestra la pestaña “Reporte de pagos” con los totales por rango.'],
+  ['verReportePagos','Ver el reporte de pagos por turno','Muestra los pagos, devoluciones y totales separados por turno.'],
   ['gestionHab','Gestionar habitaciones, tipos y precios','Le da la pestaña “Habitaciones” para crear/editar habitaciones, tipos y precios base.'],
   ['verResumenOcupacion','Ver resumen de ocupación','Muestra en el Mapa de habitaciones el panel con el % de ocupación y cuántas habitaciones hay libres y ocupadas (sin montos de dinero).'],
   ['verOcupacionTipo','Ver ocupación por tipo de habitación','Muestra en el Mapa de habitaciones una tabla con cada tipo: cuántas habitaciones hay, ocupadas, libres y el % de ocupación (sin montos de dinero).'],
@@ -19583,6 +19583,93 @@ var ctTarifaAnterior239=lineaTarifaHab;lineaTarifaHab=function(r){return r&&r.co
 var ctModalAnterior239=chAutorizarModal;chAutorizarModal=function(tipo,id){ctModalAnterior239(tipo,id);if(tipo==='hab'&&CH_PLAN&&Number(CH_PLAN.id)===Number(id)){var box=document.querySelector('#modal .actions');if(box){var b=document.createElement('button');b.type='button';b.className='btn-primary';b.textContent='Elegir toda la estadía (incluye noches anteriores)';b.dataset.ct239='open';b.dataset.num239=String(id);box.prepend(b);}}};
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-ct239]');if(!b)return;var action=b.dataset.ct239,num=Number(b.dataset.num239);if(action==='open')ctOpen239(num);if(action==='preview')ctPreview239(num);if(action==='confirm')ctConfirm239();if(action==='cancel'){CT239=null;cerrarModal();abrirHab(num);}});
 /* ===== FIN CORTESÍA TODA LA ESTADÍA v2.39 ===== */
+/* ===== REPORTE DE PAGOS POR TURNO v2.41 ===== */
+var RP241={};
+function rpPermit241(){var s=session();return !!s&&(s.rol==='administracion'||esMaster(s.rol)||(['recepcion','supervisor'].includes(s.rol)&&puede('verReportePagos')));}
+function rpScope241(){return String(TEN)+'|'+String((session()||{}).rol)+'|'+String((session()||{}).user||'');}
+function rpFecha241(v){var d=new Date(v);return isNaN(d)?'':new Intl.DateTimeFormat('en-CA',{timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+function rpFechaHora241(v){var d=new Date(v);return !v||isNaN(d)?'Sin fecha registrada':d.toLocaleString('es-VE',{timeZone:'America/Caracas'});}
+function rpTurnos241(){return turnos().filter(function(t){return t&&t.id!=null;}).slice().sort(function(a,b){return Date.parse(b.inicio)-Date.parse(a.inicio);});}
+function rpState241(){var key=rpScope241();if(!RP241[key]){var list=rpTurnos241(),active=turnoActivo(),t=list.find(function(x){return active&&String(x.id)===String(active.id);})||list[0];RP241[key]={fecha:t?rpFecha241(t.inicio):'',ids:t?[String(t.id)]:[],sin:false};}return RP241[key];}
+function rpFiltroTurnos241(){var s=rpState241();return rpTurnos241().filter(function(t){return !s.fecha||rpFecha241(t.inicio)===s.fecha;});}
+function rpSeleccion241(){var s=rpState241();return rpTurnos241().filter(function(t){return s.ids.includes(String(t.id));}).sort(function(a,b){return Date.parse(a.inicio)-Date.parse(b.inicio);});}
+function rpEnTurno241(p,t){return !!(p&&t&&p.turnoId!=null&&String(p.turnoId)!==''&&String(p.turnoId)===String(t.id));}
+function rpSinTurno241(p){return !p||p.turnoId==null||String(p.turnoId)===''||!turnos().some(function(t){return t&&String(t.id)===String(p.turnoId);});}
+function rpLineas241(p){
+ var lines=Array.isArray(p.metodos)&&p.metodos.length?p.metodos:[{metodo:String(p.metodo||'').replace(/\s*\[Ref:[^\]]*\]/g,''),montoUsd:p.montoUsd,montoBs:p.montoBs,ref:(String(p.metodo||'').match(/\[Ref:\s*([^\]]*)\]/)||['',''])[1]}];
+ if(!(Array.isArray(p.metodos)&&p.metodos.length)&&String(p.metodo||'').includes(' + ')){
+  var parts=String(p.metodo).split(' + ').map(function(v){var ref=(v.match(/\[Ref:\s*([^\]]*)\]/)||['',''])[1];v=v.replace(/\s*\[Ref:[^\]]*\]/g,'').trim();var m=v.match(/\(\s*\$?([0-9]+(?:[.,][0-9]{1,2})?)\s*\)\s*$/),u=m?Number(m[1].replace(',','.')):NaN;return {metodo:m?v.slice(0,m.index).trim():v,montoUsd:u,ref:ref};});
+  var sum=parts.reduce(function(a,l){return a+l.montoUsd;},0),savedRate=Number(p.tasaAplicada||p.tasa);
+  if(parts.length>1&&Number.isFinite(sum)&&Math.abs(sum-Number(p.montoUsd))<=0.05){parts.forEach(function(l){l.montoBs=savedRate>0?mcRound221(l.montoUsd*savedRate):0;if(mcDefault221(l.metodo)==='Bs'&&!(savedRate>0))l.monedaOriginal='Sin moneda identificada';});lines=parts;}
+  else lines=[{metodo:'Pago mixto histórico por revisar',monedaOriginal:'Sin moneda identificada',montoUsd:p.montoUsd,montoBs:p.montoBs,ref:p.ref||''}];
+ }
+ return lines.map(function(l){
+  var method=String(l.metodo||p.metodo||'Sin método'),mon=l.monedaOriginal||l.moneda||(lines.length===1?p.monedaOriginal:null)||(lines.length===1?p.moneda:null)||mcDefault221(method),usd=Number(l.montoUsd)||0,bs=Number(l.montoBs)||0;
+  if(!mon){if(usd>0&&bs===0)mon='USD';else if(bs>0&&usd===0)mon='Bs';else mon='Sin moneda identificada';}
+  var original=l.montoOriginal!=null?Number(l.montoOriginal):(lines.length===1&&p.montoOriginal!=null?Number(p.montoOriginal):null);
+  var amount=original!=null?original:(mon==='USD'?usd:mon==='Bs'?bs:0);
+  if(!Number.isFinite(amount)||amount<0){mon='Importe por revisar';amount=0;}
+  return {metodo:method,moneda:mon,usd:mon==='USD'?amount:0,bs:mon==='Bs'?amount:0,ref:String(l.ref||p.ref||p.referencia||''),equivUsd:usd,equivBs:bs};
+ });
+}
+function rpData241(t){
+ var raw=DB.get('pagos',[]).filter(function(p){return rpEnTurno241(p,t);}).sort(function(a,b){return pfTs(a)-pfTs(b);});
+ var dev=DB.get('devoluciones',[]).filter(function(d){return rpEnTurno241(d,t);}).sort(function(a,b){return pfTs(a)-pfTs(b);});
+ var R={t:t,raw:raw,devoluciones:dev,usd:0,bs:0,devUsd:0,devBs:0,metodos:{},errores:[],rows:[],devRows:[],audit:kardexAll().filter(function(k){return rpEnTurno241(k,t)&&k.tipo==='anulacion';})};
+ function add(m){return R.metodos[m]||(R.metodos[m]={usd:0,bs:0,devUsd:0,devBs:0});}
+ function process(p,refund){var anul=pfAnulado(p),ls=rpLineas241(p);if(!anul&&Array.isArray(p.metodos)&&p.metodos.length&&Number(p.montoUsd)>0&&Math.abs(ls.reduce(function(v,l){return v+l.equivUsd;},0)-Number(p.montoUsd))>0.05)R.errores.push('Control '+fmtControl(p.control||0)+': las líneas no coinciden con el total guardado. Revisar el registro.');ls.forEach(function(l,i){var x=add(l.metodo),row={p:p,linea:l,anulado:anul,indice:i};(refund?R.devRows:R.rows).push(row);if(anul)return;
+  if(!['USD','Bs'].includes(l.moneda))R.errores.push('Control '+fmtControl(p.control||0)+': moneda no identificada. Los equivalentes se muestran solo para revisión; no se suman como dinero recibido.');
+  if(refund){R.devUsd+=l.usd;R.devBs+=l.bs;x.devUsd+=l.usd;x.devBs+=l.bs;}else{R.usd+=l.usd;R.bs+=l.bs;x.usd+=l.usd;x.bs+=l.bs;}
+ });if(!ls.length)R.errores.push('Registro sin importe: '+String(p.id||''));}
+ raw.forEach(function(p){process(p,false);});dev.forEach(function(d){process(d,true);});
+ ['usd','bs','devUsd','devBs'].forEach(function(k){R[k]=mcRound221(R[k]);});R.netoUsd=mcRound221(R.usd-R.devUsd);R.netoBs=mcRound221(R.bs-R.devBs);return R;
+}
+function rpRowsHTML241(rows){
+ if(!rows.length)return '<tr><td colspan="8">Sin movimientos.</td></tr>';
+ return rows.map(function(x){var p=x.p,l=x.linea,fecha=pfTs(p),when=fecha?rpFechaHora241(fecha):(p.fechaStr||p.dia||'Sin hora registrada'),loc=p.hab?'Hab. '+p.hab:(p.cxcId?'CXC '+p.cxcId:(p.reservaLoc?'Reserva '+p.reservaLoc:'Cuenta / manual'));
+  return '<tr'+(x.anulado?' class="rp-anul241"':'')+'><td>'+esc(when)+'</td><td>'+esc(p.control?fmtControl(p.control):'—')+'</td><td>'+esc(loc)+'</td><td>'+esc(p.concepto||p.huesped||'Pago')+(x.anulado?'<br><b>ANULADO · no suma</b>':'')+'<br><small>'+esc(p.usuario||'')+'</small></td><td>'+esc(l.metodo)+(l.moneda!=='USD'&&l.moneda!=='Bs'?'<br><b>Moneda por revisar</b><br><small>Equiv. guardado: '+esc(fmtUSD(l.equivUsd))+' / '+esc(fmtBs(l.equivBs))+'</small>':'')+'</td><td>'+esc(l.ref||'—')+'</td><td class="rp-num241">'+(l.moneda==='USD'?esc(fmtUSD(l.usd)):'—')+'</td><td class="rp-num241">'+(l.moneda==='Bs'?esc(fmtBs(l.bs)):'—')+'</td></tr>';
+ }).join('');
+}
+function rpTabla241(rows){return '<div class="rp-scroll241"><table class="rp-table241"><thead><tr><th>Fecha / hora</th><th>N.º control</th><th>Habitación / cuenta</th><th>Concepto / cobró</th><th>Método</th><th>Referencia</th><th>USD</th><th>Bs</th></tr></thead><tbody>'+rpRowsHTML241(rows)+'</tbody></table></div>';}
+function rpPanel241(R){var t=R.t;
+ var h='<section class="rp-turn241" data-rp-turno241="'+escA(t.id)+'"><h2>Reporte de pagos por turno · '+esc(t.id)+'</h2><p><b>'+esc(hotelNombre())+'</b><br>Abierto por: '+esc(t.usuario||t.nombre||'Sin usuario registrado')+'<br>Apertura: '+esc(rpFechaHora241(t.inicio))+'<br>Cierre: '+esc(t.fin?rpFechaHora241(t.fin):'Turno abierto')+'</p>';
+ h+='<div class="rp-stats241">'+[['Recibido USD',fmtUSD(R.usd)],['Recibido Bs',fmtBs(R.bs)],['Devoluciones',fmtUSD(R.devUsd)+' / '+fmtBs(R.devBs)],['Neto recibido',fmtUSD(R.netoUsd)+' / '+fmtBs(R.netoBs)]].map(function(v){return '<div><strong>'+esc(v[1])+'</strong><span>'+esc(v[0])+'</span></div>';}).join('')+'</div>';
+ h+='<p class="rp-note241">USD y Bs son monedas recibidas separadas. No se suman entre sí. Pagos mixtos: una fila por método, sin volver a sumar el total del pago. Este reporte no reemplaza ni modifica el corte guardado.</p>';
+ if(R.errores.length)h+='<div class="rp-warn241"><b>Requiere revisión</b><ul>'+Array.from(new Set(R.errores)).map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul></div>';
+ h+='<h3>Detalle de pagos · '+R.raw.length+' registros</h3>'+rpTabla241(R.rows);
+ h+='<h3>Devoluciones del turno</h3>'+rpTabla241(R.devRows);
+ h+='<h3>Totales por método y moneda</h3><div class="rp-scroll241"><table class="rp-table241"><thead><tr><th>Método</th><th>Recibido USD</th><th>Recibido Bs</th><th>Devuelto USD</th><th>Devuelto Bs</th><th>Neto USD</th><th>Neto Bs</th></tr></thead><tbody>';
+ Object.keys(R.metodos).sort().forEach(function(m){var x=R.metodos[m];h+='<tr><td>'+esc(m)+'</td>'+[fmtUSD(x.usd),fmtBs(x.bs),fmtUSD(x.devUsd),fmtBs(x.devBs),fmtUSD(x.usd-x.devUsd),fmtBs(x.bs-x.devBs)].map(function(v){return '<td class="rp-num241">'+esc(v)+'</td>';}).join('')+'</tr>';});
+ h+='<tr class="rp-total241"><td>TOTAL</td>'+[fmtUSD(R.usd),fmtBs(R.bs),fmtUSD(R.devUsd),fmtBs(R.devBs),fmtUSD(R.netoUsd),fmtBs(R.netoBs)].map(function(v){return '<td class="rp-num241">'+esc(v)+'</td>';}).join('')+'</tr></tbody></table></div>';
+ if(R.audit.length)h+='<h3>Anulaciones registradas en Kardex (informativas, no suman)</h3>'+R.audit.map(function(k){return '<p>'+esc(rpFechaHora241(pfTs(k)))+' · '+esc(k.detalle||k.motivo||'Anulación')+'</p>';}).join('');
+ return h+'</section>';
+}
+function rpStyle241(){return '.rp-turn241{background:#fff;border:1px solid #d9e2ee;border-radius:12px;padding:18px;margin:16px 0;color:#26354a}.rp-turn241 h2{font-size:19px;margin:0 0 10px}.rp-turn241 h3{font-size:15px;margin:20px 0 8px}.rp-turn241 p{font-size:13px;line-height:1.6;overflow-wrap:anywhere}.rp-stats241{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.rp-stats241>div{border:1px solid #d6e1ed;border-left:4px solid #23659b;border-radius:8px;padding:12px;overflow-wrap:anywhere}.rp-stats241 strong{display:block;font-size:18px}.rp-stats241 span{display:block;font-size:12px;margin-top:7px}.rp-scroll241{overflow-x:auto}.rp-table241{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}.rp-table241 th,.rp-table241 td{border:1px solid #d8e0eb;padding:7px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.rp-table241 th{background:#eff4f9}.rp-table241 .rp-num241{text-align:right;white-space:nowrap}.rp-total241{font-weight:700;background:#f1f5fa}.rp-note241{color:#52647b}.rp-warn241{background:#fff5db;border:1px solid #d7b55e;padding:10px;border-radius:8px}.rp-anul241{color:#795151;background:#fff2f2}.rp-picker241{background:#f4f7fb;border:1px solid #d8e2ef;border-radius:12px;padding:15px}.rp-picker241 label{display:block;padding:6px;overflow-wrap:anywhere}.rp-picker241 input[type=checkbox]{width:18px;vertical-align:middle;margin-right:8px}.rp-actions241{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:650px){.rp-stats241{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.rp-turn241{break-before:page;border:0;padding:0;margin:0}.rp-turn241:first-of-type{break-before:auto}.rp-stats241 strong{font-size:12px}.rp-table241{min-width:0;font-size:9pt;table-layout:fixed}.rp-table241 td,.rp-table241 th{padding:4px}.rp-table241 .rp-num241{white-space:normal}.rp-table241 thead{display:table-header-group}.rp-table241 tr{break-inside:avoid}.rp-scroll241{overflow:visible}.rp-warn241,.rp-stats241{break-inside:avoid}}';}
+function rpSinHTML241(){var raw=DB.get('pagos',[]).filter(rpSinTurno241),dev=DB.get('devoluciones',[]).filter(rpSinTurno241);return '<section class="rp-turn241"><h2>Movimientos sin turno identificado · revisión</h2><p>No se asignaron por fecha ni se mezclaron con ningún turno. No tienen totales de un turno.</p><h3>Pagos</h3>'+rpTabla241(raw.flatMap(function(p){return rpLineas241(p).map(function(l,i){return {p:p,linea:l,indice:i,anulado:pfAnulado(p)};});}))+'<h3>Devoluciones</h3>'+rpTabla241(dev.flatMap(function(p){return rpLineas241(p).map(function(l,i){return {p:p,linea:l,indice:i,anulado:pfAnulado(p)};});}))+'</section>';}
+function rpHTML241(){if(!rpPermit241())return '';var s=rpState241(),list=rpFiltroTurnos241(),h='<style>'+rpStyle241()+'</style><div class="section-title">Reporte de pagos por turno</div><p>La fecha busca turnos por su apertura. Cada reporte incluye el turno completo, aunque cruce medianoche.</p><div class="rp-picker241"><label>Fecha de apertura para buscar turnos<input type="date" data-rp241="fecha" value="'+escA(s.fecha)+'"></label><button type="button" class="btn-ghost" data-rp241="todas">Ver turnos de todas las fechas</button>';
+ list.forEach(function(t){var id=String(t.id);h+='<label><input type="checkbox" data-rp241="turno" value="'+escA(id)+'"'+(s.ids.includes(id)?' checked':'')+'>'+esc(id)+' · '+esc(t.usuario||t.nombre||'Sin usuario')+' · '+esc(rpFechaHora241(t.inicio))+' → '+esc(t.fin?rpFechaHora241(t.fin):'Abierto')+'</label>';});
+ if(!list.length)h+='<p>No hay turnos abiertos en esa fecha. Prueba otra fecha o todas las fechas.</p>';
+ h+='<div class="rp-actions241"><button type="button" class="btn-primary" data-rp241="ver">Ver reporte</button><button type="button" class="btn-gray" data-rp241="print">Imprimir / PDF</button><button type="button" class="btn-ghost" data-rp241="download">Descargar reporte</button><button type="button" class="btn-ghost" data-rp241="csv">Descargar CSV / Excel</button>';
+ if(!window.__consulta&&!esMaster((session()||{}).rol))h+='<button type="button" class="btn-green" data-rp241="send">Enviar a Administración</button>';
+ h+='<button type="button" class="btn-ghost" data-rp241="sin">Ver movimientos sin turno identificado</button></div></div>';
+ if(s.sin)return h+rpSinHTML241();var chosen=rpSeleccion241();return h+(chosen.length?chosen.map(function(t){return rpPanel241(rpData241(t));}).join(''):'<p>Selecciona uno o varios turnos para consultar.</p>');}
+function rpDoc241(){if(!rpPermit241())return '';var s=rpState241(),list=rpSeleccion241();if(!s.sin&&!list.length){alert('Selecciona al menos un turno.');return '';}
+ return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte de pagos por turno</title><style>@page{size:landscape;margin:12mm}body{font-family:Arial,sans-serif;margin:20px}'+rpStyle241()+'</style></head><body><p>Generado: '+esc(rpFechaHora241(Date.now()))+'</p>'+(s.sin?rpSinHTML241():list.map(function(t){return rpPanel241(rpData241(t));}).join(''))+'</body></html>';}
+function rpDownload241(text,name,mime){var blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},2000);}
+function rpExport241(){if(!rpPermit241())return;var s=rpState241(),list=rpSeleccion241(),records=[];
+ if(!s.sin&&!list.length){alert('Selecciona al menos un turno.');return;}
+ function csv(v){v=String(v==null?'':v);if(/^[=+@\-]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+ var headers=['Sección','Turno','Apertura','Cierre','Usuario apertura','Fecha/hora','Control','Cuenta','Concepto','Método','Referencia','Moneda recibida','Recibido USD','Recibido Bs','Devuelto USD','Devuelto Bs','Neto USD','Neto Bs','Estado'];
+ function row(t,x,refund){var p=x.p,l=x.linea;return [refund?'Devolución':'Pago',t?t.id:'Sin turno identificado',t?rpFechaHora241(t.inicio):'',t?(t.fin?rpFechaHora241(t.fin):'Abierto'):'',t?(t.usuario||t.nombre||''):'',rpFechaHora241(pfTs(p)),p.control?fmtControl(p.control):'',p.hab||p.cxcId||p.reservaLoc||'Manual',p.concepto||p.huesped||'',l.metodo,l.ref,l.moneda,refund?'':l.usd,refund?'':l.bs,refund?l.usd:'',refund?l.bs:'','','',x.anulado?'ANULADO · no suma':'Vigente'];}
+ if(s.sin){DB.get('pagos',[]).filter(rpSinTurno241).forEach(function(p){rpLineas241(p).forEach(function(l){records.push(row(null,{p:p,linea:l,anulado:pfAnulado(p)},false));});});DB.get('devoluciones',[]).filter(rpSinTurno241).forEach(function(p){rpLineas241(p).forEach(function(l){records.push(row(null,{p:p,linea:l,anulado:pfAnulado(p)},true));});});}
+ else list.forEach(function(t){var R=rpData241(t);R.rows.forEach(function(x){records.push(row(t,x,false));});R.devRows.forEach(function(x){records.push(row(t,x,true));});Object.keys(R.metodos).sort().forEach(function(m){var x=R.metodos[m];records.push(['Total método',t.id,rpFechaHora241(t.inicio),t.fin?rpFechaHora241(t.fin):'Abierto',t.usuario||t.nombre||'','','','','',m,'','',x.usd,x.bs,x.devUsd,x.devBs,mcRound221(x.usd-x.devUsd),mcRound221(x.bs-x.devBs),'']);});records.push(['TOTAL TURNO',t.id,rpFechaHora241(t.inicio),t.fin?rpFechaHora241(t.fin):'Abierto',t.usuario||t.nombre||'','','','','','','','',R.usd,R.bs,R.devUsd,R.devBs,R.netoUsd,R.netoBs,R.errores.length?'REQUIERE REVISIÓN':'']);});
+ rpDownload241('\ufeff'+[headers].concat(records).map(function(r){return r.map(csv).join(';');}).join('\r\n'),'reporte-pagos-turnos.csv','text/csv;charset=utf-8');}
+function rpOutput241(mode){var html=rpDoc241();if(!html)return;if(mode==='imprimir'||mode===undefined)return imprimirHTML(html);if(mode==='download')return rpDownload241(html,'reporte-pagos-turnos.html','text/html;charset=utf-8');if(mode==='enviar'){if(window.__consulta||esMaster((session()||{}).rol))return;var selected=rpSeleccion241();guardarEnvioAdmin({tipo:'reporte',titulo:rpState241().sin?'Pagos sin turno identificado — revisión':'Reporte de pagos por turno',periodo:rpState241().sin?'Sin turno identificado':selected.map(function(t){return String(t.id)+' · '+rpFechaHora241(t.inicio);}).join(' / '),turnosIds:selected.map(function(t){return t.id;}),filtros:'Por turno · sin mezclar turnos'},html);alert('Reporte enviado a Administración. Los cortes anteriores se conservaron.');return true;}return html;}
+renderReportePagos=function(){return rpHTML241();};admRepHTML=function(){return rpHTML241();};imprimirReportePagos=function(m){return rpOutput241(m);};admRepReporte=function(m){return rpOutput241(m);};exportarReporteCSV=function(){return rpExport241();};admRepVerGeneral=function(){return rpExport241();};enviarMiReportePagos=function(){return rpOutput241('enviar');};
+document.addEventListener('change',function(e){var el=e.target;if(!el.matches('[data-rp241]')||!rpPermit241())return;var s=rpState241(),a=el.dataset.rp241;if(a==='fecha'){s.fecha=el.value;s.ids=[];s.sin=false;var list=rpFiltroTurnos241();if(list[0])s.ids=[String(list[0].id)];render();}if(a==='turno'){s.sin=false;if(el.checked){if(!s.ids.includes(el.value))s.ids.push(el.value);}else s.ids=s.ids.filter(function(x){return x!==el.value;});render();}});
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-rp241]');if(!b||!rpPermit241())return;var a=b.dataset.rp241,s=rpState241();if(a==='todas'){s.fecha='';s.sin=false;render();}if(a==='ver'){s.sin=false;render();}if(a==='sin'){s.sin=true;render();}if(a==='print')rpOutput241('imprimir');if(a==='download')rpOutput241('download');if(a==='csv')rpExport241();if(a==='send')rpOutput241('enviar');});
+/* ===== FIN REPORTE DE PAGOS POR TURNO v2.41 ===== */
+
 </script>
 </body>
 </html>
