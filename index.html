@@ -590,7 +590,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.57 · 09/12/2026';
+const APP_VERSION = 'v2.58 · 09/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -20045,6 +20045,32 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-rp25
 
 var RP_DOC252=false,rpDocAnterior252=rpDoc241;rpDoc241=function(){var old=RP_DOC252;RP_DOC252=true;try{return rpDocAnterior252.apply(this,arguments);}finally{RP_DOC252=old;}};
 var rpStyleAnterior252=rpStyle241;rpStyle241=function(){return rpStyleAnterior252.apply(this,arguments)+".rp-head252{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:4px 0 18px;border-bottom:1px solid #d9e4ee}.rp-turn252 .rp-head252 h2{font-size:24px;margin:0}.rp-head252 p{margin:4px 0 0;color:#61768a}.rp-state252{font-size:12px;background:#e9f1f8;color:#335c7c;border:1px solid #ccdeed;border-radius:20px;padding:7px 14px;font-weight:700;white-space:nowrap}.rp-state252.open252{background:#e4f3e9;border-color:#bbddc7;color:#24633d}.rp-meta252{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:22px 0}.rp-meta252 span{display:block;font-size:12px;color:#61778b;margin-bottom:7px}.rp-meta252 b{font-size:14px;display:block;overflow-wrap:anywhere}.rp-turn252 .rp-quick252 h3{font-size:17px;margin:0 0 14px}.rp-quick252{padding:18px 0;border-top:1px solid #dbe5ef}.rp-quickgrid252{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.rp-quickbtn252{font:14px Arial,sans-serif;display:flex;gap:12px;align-items:center;text-align:left;min-height:94px;padding:15px;border:1px solid #cadbe8;border-radius:10px;background:#fff;color:#245371}.rp-quickbtn252>span:nth-child(2){flex:1;min-width:0}.rp-quickbtn252 b{display:block;margin-bottom:5px;font-size:15px}.rp-quickbtn252 small{display:block;line-height:1.5;font-size:12px;color:#637c90}.rp-icon252{display:flex;width:34px;height:34px;align-items:center;justify-content:center;border-radius:8px;background:#eaf1f7;font-weight:700;font-size:12px;flex-shrink:0}.rp-quickbtn252.primary252{background:#155b8b;border-color:#155b8b;color:#fff}.primary252 .rp-icon252{background:#ffffff26}.primary252 small{color:#d8eaf7}.rp-quickbtn252:hover{box-shadow:0 2px 8px #133a5a1a}.rp-quickbtn252:focus-visible{outline:3px solid #4083ba;outline-offset:2px}.rp-audit252{font-size:13px;background:#f5f8fb;border:1px solid #dbe4ed;border-radius:8px;padding:12px 14px;margin:5px 0 18px}.rp-audit252 summary{cursor:pointer;font-weight:700;color:#3a607d}.rp-picker244 .rp-l244 td:first-child{min-width:180px}.rp-picker244 .rp-l244 label{white-space:normal}@media(max-width:650px){.rp-head252{align-items:flex-start;flex-wrap:wrap}.rp-turn252 .rp-head252 h2{font-size:21px}.rp-meta252{grid-template-columns:1fr 1fr;gap:20px}.rp-quickgrid252{grid-template-columns:1fr}.rp-quickbtn252{min-height:80px}.rp-turn252{padding:16px}}@media print{.rp-quick252{display:none}.rp-audit252{display:none}.rp-meta252{padding:12px 0;gap:12px}.rp-meta252 b{font-size:11px}.rp-meta252 span{font-size:10px}.rp-turn252 .rp-head252 h2{font-size:17px}}";};
+
+/* v2.58: Recepcion imprime exclusivamente el resumen por metodo en Epson. */
+function rpEsRecepcion258(){return (session()||{}).rol==='recepcion';}
+function rpTotalesModelo258(t){
+ var R=rpData241(t),rows=Object.keys(R.metodos).sort().map(function(m){var x=R.metodos[m];return [m,rpTasasMetodo256(x),fmtUSD(x.usd),fmtBs(x.bs),rpEquivMetodo256(x),fmtUSD(x.devUsd),fmtBs(x.devBs),fmtUSD(mcRound221(x.usd-x.devUsd)),fmtBs(mcRound221(x.bs-x.devBs))];});
+ rows.push(['TOTAL','No se suman tasas',fmtUSD(R.usd),fmtBs(R.bs),rpEquivTotal256(R),fmtUSD(R.devUsd),fmtBs(R.devBs),fmtUSD(R.netoUsd),fmtBs(R.netoBs)]);
+ return {headers:['Metodo','Tasa(s) usada(s) Bs/USD','Recibido USD','Recibido Bs','Equiv. USD de pagos (informativo)','Devuelto USD','Devuelto Bs','Neto USD','Neto Bs'],widths:[20,14,12,15,13,11,15,12,16],rows:rows,meta:[hotelNombre(),'TOTALES POR METODO Y MONEDA','Turno: '+String(t.id)+' - Responsable: '+rpNombre252(t),'Apertura: '+rpFechaHora241(t.inicio),'Cierre: '+(t.fin?rpFechaHora241(t.fin):'Turno abierto - totales hasta la consulta'),'USD y Bs se mantienen separados. Equiv. USD no es USD recibido ni otro ingreso.','Tasas originales de cada pago. No se suman ni se promedian tasas.'].concat(R.errores.length?['REQUIERE REVISION: existen registros por revisar en el reporte del turno.']:[])};
+}
+function rpTotalesTexto258(list){
+ var marker='OREATE-EPSON-TEXTO/1\r\n';return marker+list.map(function(t){var m=rpTotalesModelo258(t);return epDocumento(m.meta,m.headers,m.widths,m.rows,['RECEPCION: __________________','RECIBIDO POR: __________________']).slice(marker.length);}).join('');
+}
+function rpImprimirTotales258(id){
+ if(!rpEsRecepcion258()||!rpPermit241()||window.__consulta)return false;
+ var list;
+ if(id!=null){var t=rpTurnos241().find(function(t){return String(t.id)===String(id);});if(!t){alert('El turno no pertenece a este negocio o ya no existe.');return false;}list=[t];}
+ else {if(rpState241().sin){alert('Los movimientos sin turno no tienen totales por turno. Selecciona un turno identificado.');return false;}list=rpSeleccion241();}
+ if(!list.length){alert('Selecciona al menos un turno.');return false;}
+ return epDescargar(rpTotalesTexto258(list),'totales-metodo-moneda');
+}
+var rpOutputAnterior258=rpOutput241;
+rpOutput241=function(mode){if(rpEsRecepcion258()&&(mode==='imprimir'||mode===undefined))return rpImprimirTotales258();return rpOutputAnterior258.apply(this,arguments);};
+var rpPickerAnterior258=rpPicker244;
+rpPicker244=function(){var html=rpPickerAnterior258.apply(this,arguments);if(!rpEsRecepcion258())return html;var root=document.createElement('div');root.innerHTML=html;var b=root.querySelector('[data-rp241="print"]');if(b){b.textContent='Imprimir totales en Epson';b.disabled=!!window.__consulta;}root.querySelectorAll('[data-rp241="download"],[data-rp241="csv"]').forEach(function(el){el.remove();});var note=root.querySelector('.rp-h244:not([data-rp244-pending])');if(note)note.textContent='La impresion Epson incluye solo Totales por metodo y moneda de los turnos marcados. Cada turno sale separado, sin detalle de pagos ni auditoria.';return root.innerHTML;};
+var rpPanelAnterior258=rpPanel241;
+rpPanel241=function(R){var html=rpPanelAnterior258.apply(this,arguments);if(!rpEsRecepcion258()||RP_DOC252)return html;var root=document.createElement('div');root.innerHTML=html;var heading=Array.from(root.querySelectorAll('h3')).find(function(h){return h.textContent==='Totales por método y moneda';});if(heading){var box=document.createElement('div');box.className='rp-actions241';var b=document.createElement('button');b.type='button';b.className='btn-gray';b.dataset.rp258Turno=String(R.t.id);b.textContent='Imprimir estos totales en Epson';b.disabled=!!window.__consulta;box.appendChild(b);heading.insertAdjacentElement('afterend',box);}return root.innerHTML;};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-rp258-turno]');if(!b)return;e.preventDefault();rpImprimirTotales258(b.dataset.rp258Turno);});
 
 </script>
 </body>
