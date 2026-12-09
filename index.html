@@ -590,7 +590,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.56 · 09/12/2026';
+const APP_VERSION = 'v2.57 · 09/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -9180,7 +9180,7 @@ function esExtranjeroPais(pais){
 function polSetSoloExtr(v){ polSoloExtr=!!v; if(polSoloExtr) polSoloAcomp=false; render(); }
 
 function polInicializar(){
-  if(!polDia){ const d=new Date(); polDia=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  if(!polDia)polDia=_polDiaLocal(new Date().toISOString());
   if(!polDesde) polDesde=polDia;
   if(!polHasta) polHasta=polDia;
 }
@@ -9194,14 +9194,8 @@ function _polDiaDe(iso){ return String(iso==null?'':iso).slice(0,10); }
    del registro, y como la hora se guarda en UTC, los check-ins hechos de
    noche (hora de Venezuela) caian en el dia siguiente y NO aparecian en el
    reporte del dia. Esto los ubica en el dia correcto segun la hora local. */
-function _polDiaLocal(ts){ try{ const d=new Date(ts); if(isNaN(d.getTime())) return _polDiaDe(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }catch(e){ return _polDiaDe(ts); } }
-/* [POL-SALIDA] Dias en hora LOCAL del equipo (no UTC) a partir de una fecha AAAA-MM-DD o de un sello ISO */
-function _polDiaDeISO(iso){
-  var t=String(iso==null?'':iso).trim();
-  if(/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-  try{ var d=new Date(t); if(!isNaN(d.getTime())) return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }catch(e){}
-  return _polDiaDe(t);
-}
+function _polDiaLocal(ts){var v=String(ts==null?'':ts).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;try{var d=new Date(v);if(isNaN(d.getTime()))return '';return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}catch(e){return '';}}
+function _polDiaDeISO(iso){return _polDiaLocal(iso);}
 /* Solo salidas confirmadas de ESTA estadía; nunca la salida prevista
    ni el último check-out de otra persona que ocupó la misma habitación. */
 let _polEntradasCache=null;
@@ -9303,24 +9297,20 @@ function polRegistros(){
     const en = _polDiaLocal(k.ts);
     const r = findRoom(k.hab);
     const c = (k.clienteId?clientes().find(x=>x.id===k.clienteId):null) || null;
-    let entrada = '', salida = '', nom = k.huesped||'', doc='', edad='', ec='', prof='', proc='', dest='', pais='';
+    let entrada = en, salida = '', nom = k.huesped||'', doc='', edad='', ec='', prof='', proc='', dest='', pais='';
     const destDef = polDestinoDefecto();
     if(c){
-      nom = (c.tipo==='empresa'? (c.nombre||'') : ((c.nombre||'')+' '+(c.apellido||'')).trim()) || nom;
+      if(!nom&&c.tipo!=='empresa')nom=((c.nombre||'')+' '+(c.apellido||'')).trim();
       doc = c.docNum?docCorto(c.docTipo,c.docNum):'';
       edad = c.edad||''; ec = c.estadoCivil||''; prof = c.ocupacion||''; proc = c.ciudad||''; dest = c.destino||''; pais = c.pais||'';
     }
-    const vivo = !!(r && r.estado==='ocupada' && String(r.huesped||'').trim() && (!k.ctrlEntrada || !r.control || String(r.control)===String(k.ctrlEntrada)));
-    if(vivo){ entrada = r.checkin||''; }
-    else if(c && Array.isArray(c.historial)){
-      const h = c.historial.find(x=>x && String(x.hab)===String(k.hab) && (x.entrada||x.salida));
-      if(h && h.entrada) entrada = _polDiaDeISO(h.entrada);
-    }
+    const vivo = polMismaEstadia257(k,r);
+    if(k.polDatos257){var q=k.polDatos257;nom=q.nom||nom;doc=q.doc||doc;edad=q.edad||edad;ec=q.ec||ec;prof=q.prof||prof;proc=q.proc||proc;dest=q.dest||dest;pais=q.pais||pais;}
     const salDia = polSalidaDe(k, k, r, c);
-    if(!salDia)return; /* Ningún filtro incluye huéspedes sin check-out. */
+    if(porSalida&&!salDia)return; /* Entrada incluye estadías abiertas; salida requiere check-out real. */
     salida = salDia;
     if(!String(dest==null?'':dest).trim()) dest = destDef;
-    const f = { ts:k.ts, clienteId:String(k.clienteId||''), dia:String(en), hab:String(k.hab==null?'':k.hab), nom:String(nom==null?'':nom), doc:String(doc==null?'':doc), edad:String(edad==null?'':edad), ec:String(ec==null?'':ec), prof:String(prof==null?'':prof), proc:String(proc==null?'':proc), dest:String(dest==null?'':dest), pais:String(pais==null?'':pais), entrada:String(entrada==null?'':entrada), salida:String(salida==null?'':salida), salDia:String(salDia||''), dentro:vivo, titularHab:(k.titularHab?String(k.titularHab):''), ctrlEntrada:String(k.ctrlEntrada||''), esViejo:(k.personas==null), acompDeK:(Array.isArray(k.acompanantes)?k.acompanantes:null) };
+    const f = { ts:k.ts, clienteId:String(k.clienteId||''), dia:String(en), hab:String(k.hab==null?'':k.hab), nom:String(nom==null?'':nom), doc:String(doc==null?'':doc), edad:String(edad==null?'':edad), ec:String(ec==null?'':ec), prof:String(prof==null?'':prof), proc:String(proc==null?'':proc), dest:String(dest==null?'':dest), pais:String(pais==null?'':pais), entrada:String(entrada==null?'':entrada), salida:String(salida==null?'':salida), salDia:String(salDia||''), dentro:vivo, titularHab:(k.titularHab?String(k.titularHab):''), ctrlEntrada:String(k.ctrlEntrada||''), esViejo:(k.personas==null), misma257:vivo, menoresDeK257:(Array.isArray(k.menores)?k.menores:[]), acompDeK:(Array.isArray(k.acompanantes)?k.acompanantes:null) };
     const _cmp = porSalida ? f.salDia : f.dia;
     if(!_cmp) return;                          /* sin fecha: no entra (todavia esta dentro) */
     if(desde && _cmp<desde) return;
@@ -9342,7 +9332,7 @@ function polRegistros(){
       /* Solo se usa la lista de la habitacion si es de ESTA misma estadia:
          mismo numero de control, o un registro viejo (hecho antes de que el
          registro de entrada guardara a los acompanantes). */
-      const mismaEstadia = (cR && cK && cR===cK) || (f.esViejo && !acs.length);
+      const mismaEstadia = f.misma257;
       if(mismaEstadia){
         const _kde = a=>String((a&&a.docNum)||'').trim().toUpperCase()+'|'+String((a&&a.nombre)||'').trim().toUpperCase();
         const ya = {}; acs.forEach(a=>{ ya[_kde(a)]=1; });
@@ -9384,12 +9374,12 @@ function polRegistros(){
        reporte). Van aparte, solo en la pantalla y en el Excel, para tener su edad a mano. */
     try{
       var _menF = null;
-      try{ _menF = polMenoresDeKardex(f.hab, f.ctrlEntrada); }catch(e){ _menF = null; }
+      try{ _menF = f.menoresDeK257.slice(); }catch(e){ _menF = null; }
       if(!(_menF && _menF.length)){
         var _rM = findRoom(f.hab);
         if(_rM){
           var _cRM = parseInt(_rM.control||0)||0, _cKM = parseInt(f.ctrlEntrada||0)||0;
-          if((_cRM && _cKM && _cRM===_cKM) || f.esViejo) _menF = menoresDe(_rM);
+          if(f.misma257) _menF = menoresDe(_rM);
         }
       }
       f.menores = Array.isArray(_menF) ? _menF.filter(function(m){ return m && (((m.nombre||'')+' '+(m.apellido||'')).trim()); }).map(function(m){ return {nombre:((m.nombre||'')+' '+(m.apellido||'')).trim(), folio:String(m.folio||''), edad:edadMenorDe(m)}; }) : [];
@@ -9412,7 +9402,7 @@ function renderPolicial(){
   const filas = polRegistros();
   let h='';
   h += '<div class="section-title" style="font-size:15px;margin-top:0">🚔 Reporte policial de huéspedes</div>';
-  h += '<p style="font-size:13px;color:#8893a5;margin:0 0 14px;line-height:1.6">Solo aparecen huéspedes con <b>check-out realizado</b>, incluso al filtrar por entrada. Sale por la <b>fecha de salida del huésped</b> (la salida real, no la prevista). Puedes poner la fecha de ayer y salen todas las salidas de ese día. Pensado para <b>salir por la impresora Epson LX-300</b> (una hoja, blanco y negro).</p>';
+  h += '<p style="font-size:13px;color:#8893a5;margin:0 0 14px;line-height:1.6"><b>Por fecha de entrada</b> incluye los check-ins de ese día, aunque el huésped siga en el hotel. <b>Salidas del día</b> y el rango incluyen solo check-outs reales. Entrada y salida se muestran con la fecha de Venezuela (America/Caracas); la entrada no se toma de una reserva ni de otra visita del cliente. Pensado para <b>salir por la impresora Epson LX-300</b> (una hoja, blanco y negro).</p>';
 
   h += '<div style="background:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:16px">';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">';
@@ -14920,7 +14910,7 @@ function ktTasasHTML248(t){
 function kardexAll(){ return DB.get('kardex', []); }
 function kardexDeTurno(id){ return kardexAll().filter(k=>k.turnoId===id); }
 function logKardex(tipo, data){
-  data=Object.assign({},data||{});if(tipo==='pago'||tipo==='checkout'){var mt=mfLogTag249(data);if(mt){data.masterFolio249=mt;data.detalle=(data.detalle||'')+' · Master Folio: '+mt.nombre+' · Autorizó '+mt.autorizadoPor+' · Motivo: '+mt.motivo;}}if(tipo==='pago'&&data.tasaAplicada==null)data.tasaAplicada=tasa();if(tipo==='credito'){if(data.credUsd==null)data.credUsd=Number(data.montoUsd)||0;if(data.credBs==null)data.credBs=Number(data.montoBs)||0;data.montoUsd=0;data.montoBs=0;}
+  data=Object.assign({},data||{});if(tipo==='checkin')data.polDatos257=polSnapshot257(data);if(tipo==='pago'||tipo==='checkout'){var mt=mfLogTag249(data);if(mt){data.masterFolio249=mt;data.detalle=(data.detalle||'')+' · Master Folio: '+mt.nombre+' · Autorizó '+mt.autorizadoPor+' · Motivo: '+mt.motivo;}}if(tipo==='pago'&&data.tasaAplicada==null)data.tasaAplicada=tasa();if(tipo==='credito'){if(data.credUsd==null)data.credUsd=Number(data.montoUsd)||0;if(data.credBs==null)data.credBs=Number(data.montoBs)||0;data.montoUsd=0;data.montoBs=0;}
   const k = kardexAll();
   const act = turnoActivo();
   const s = session();
@@ -19205,6 +19195,19 @@ function rpEquivalente256(usd,bs,mon,amount,rate){if(Number.isFinite(usd)&&usd>0
 function rpTasasMetodo256(x){var v=x.tasas256.slice().sort(function(a,b){return a-b;}).map(rpTasa256);if(x.sinTasa256)v.push('No registrada');return v.join(' / ')||'Sin pagos vigentes';}
 function rpEquivMetodo256(x){return fmtUSD(mcRound221(x.equiv256))+(x.equivFaltan256?' · incompleto: '+x.equivFaltan256+' por revisar':'');}
 function rpEquivTotal256(R){var xs=Object.keys(R.metodos).map(function(m){return R.metodos[m];});return fmtUSD(mcRound221(xs.reduce(function(a,x){return a+x.equiv256;},0)))+(xs.some(function(x){return x.equivFaltan256;})?' · incompleto':'');}
+
+/* v2.57: police dates identify a single check-in, independent of financial controls. */
+function polMismaEstadia257(k,r){
+ if(!r||r.estado!=='ocupada'||!k)return false;
+ if(k.clienteId&&r.clienteId&&String(k.clienteId)!==String(r.clienteId))return false;
+ if(k.ctrlEntrada&&r.control&&String(k.ctrlEntrada)!==String(r.control))return false;
+ var t=Date.parse(k.ts);if(!Number.isFinite(t))return false;
+ var latest=kardexAll().filter(function(x){return x.tipo==='checkin'&&String(x.hab)===String(k.hab)&&Number.isFinite(Date.parse(x.ts));}).sort(function(a,b){return Date.parse(b.ts)-Date.parse(a.ts);})[0];
+ if(!latest||String(latest.id)!==String(k.id))return false;
+ if(k.salidaReal)return false;
+ return true;
+}
+function polSnapshot257(k){var r=findRoom(Number(k.hab)),c=k.clienteId?clientes().find(function(c){return String(c.id)===String(k.clienteId);}):null;return {nom:k.huesped||'',doc:c&&c.tipo!=='empresa'&&c.docNum?docCorto(c.docTipo,c.docNum):'',edad:c&&c.edad||'',ec:c&&c.estadoCivil||'',prof:c&&c.ocupacion||'',proc:c&&c.ciudad||'',dest:c&&c.destino||'',pais:c&&c.pais||''};}
 
 </script>
 <script>
