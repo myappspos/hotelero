@@ -590,7 +590,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.64 · 10/12/2026';
+const APP_VERSION = 'v2.67 · 10/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -613,7 +613,20 @@ var TEN = (function(){
 })();
 function tenKey(k){ return 'hotel_'+(TEN?TEN+'|':'')+k; }
 function lsGet(k){ try{ return localStorage.getItem(tenKey(k)); }catch(e){ return null; } }
-function lsSet(k,v){ try{ localStorage.setItem(tenKey(k), v); }catch(e){} }
+/* v2.67: persistencia verificada y cola durable. No migra ni borra historiales al iniciar. */
+var SG267={blocked:false,last:null,events:[],recover:{}};
+function sgLog267(etapa,caja,e){var name=e&&e.name||'Error';SG267.last={hora:new Date().toISOString(),etapa:etapa,caja:caja,error:['QuotaExceededError','SecurityError','AbortError','TypeError'].includes(name)?name:'Error'};SG267.events.push(SG267.last);if(SG267.events.length>80)SG267.events.shift();console.error('Guardado hotel:',etapa,caja,SG267.last.error);var t=document.getElementById('guardado-txt'),c=document.getElementById('guardado-chip');if(t)t.textContent=SG267.blocked?'Revisión necesaria: recuperación incompleta':'No se pudo guardar: '+caja;if(c){c.classList.add('ver');c.classList.remove('busy');}}
+function sgError267(k,e){sgLog267('escritura local',k,e);var msg=(e&&e.name==='QuotaExceededError'?'El navegador no tiene espacio disponible para guardar.':e&&e.name==='SecurityError'?'El navegador bloqueó el almacenamiento.':'No se pudo verificar el guardado local.')+' Dato: '+k+'. No se confirmó la operación. No repitas cobros ni borres datos.';var x=new Error(msg);x.name=e&&e.name||'Error';x.cause=e;return x;}
+function sgRaw267(k){return localStorage.getItem(tenKey(k));}
+function sgWrite267(k,v){try{localStorage.setItem(tenKey(k),v);if(localStorage.getItem(tenKey(k))!==String(v))throw Error('Verificación de escritura fallida');}catch(e){throw sgError267(k,e);}}
+function sgRestore267(raw){var bad=[];Object.keys(raw).forEach(function(k){try{if(sgRaw267(k)===raw[k])return;if(raw[k]===null)localStorage.removeItem(tenKey(k));else localStorage.setItem(tenKey(k),raw[k]);if(sgRaw267(k)!==raw[k])throw Error('No restaurado');}catch(e){bad.push(k);SG267.recover[k]=raw[k];sgLog267('recuperación incompleta',k,e);}});if(bad.length){SG267.blocked=true;throw Error('Recuperación incompleta de '+bad.join(', ')+'. Detén operaciones, conserva esta pestaña y descarga diagnóstico. No recargues ni repitas cobros.');}}
+function sgCheck267(){if(SG267.blocked)throw Error('Operaciones detenidas por recuperación incompleta. Conserva esta pestaña y solicita revisión.');}
+function sgCompact267(v){if(!Array.isArray(v))return v;var copy=JSON.parse(JSON.stringify(v));copy.forEach(function(d){var m=d&&d.modelo,n=m&&m.snapshot&&m.snapshot.negocio,h=m&&m.hotel;if(n&&h&&typeof h.logo==='string'&&h.logo&&n.logo===h.logo){delete n.logo;n.logoReferencia267='modelo.hotel.logo';}});return copy;}
+function sgMaterialize267(v){if(!Array.isArray(v))return v;v.forEach(function(d){var m=d&&d.modelo,n=m&&m.snapshot&&m.snapshot.negocio,h=m&&m.hotel;if(n&&h&&n.logoReferencia267==='modelo.hotel.logo'&&typeof h.logo==='string'){n.logo=h.logo;delete n.logoReferencia267;}});return v;}
+function sgQueue267(keys){var raw=sgRaw267('__colaSync'),q;try{q=raw===null?[]:JSON.parse(raw);}catch(e){throw Error('La cola de sincronización no es válida. No se modificaron datos.');}if(!Array.isArray(q))throw Error('La cola de sincronización no es válida.');keys.forEach(function(k){if(SYNC_KEYS.includes(k)&&k!=='presencia'&&!q.includes(k))q.push(k);});return JSON.stringify(q);}
+function sgLocalCommit267(vals){sgCheck267();var keys=Object.keys(vals),raw={},next={},hasShared=keys.some(function(k){return SYNC_KEYS.includes(k)&&k!=='presencia';});keys.forEach(function(k){raw[k]=sgRaw267(k);next[k]=JSON.stringify(k==='documentosInternos'?sgCompact267(vals[k]):vals[k]);});if(hasShared){raw.__colaSync=sgRaw267('__colaSync');next.__colaSync=sgQueue267(keys);}var protectedKeys=keys.filter(function(k){return k==='users'||k==='turnos';});if(protectedKeys.length){var baseRaw=sgRaw267('__syncBase267'),base;try{base=JSON.parse(baseRaw||'{}');}catch(e){throw Error('Registro de sincronización no válido. No se guardaron cambios.');}protectedKeys.forEach(function(k){if(!_pendHas(k)||!Object.prototype.hasOwnProperty.call(base,k))base[k]=raw[k];});raw.__syncBase267=baseRaw;next.__syncBase267=JSON.stringify(base);}try{Object.keys(next).forEach(function(k){sgWrite267(k,next[k]);});}catch(e){sgRestore267(raw);throw e;}return keys;}
+
+function lsSet(k,v){return sgWrite267(k,v);}
 function lsDel(k){ try{ localStorage.removeItem(tenKey(k)); }catch(e){} }
 function claveNube(k){ return (TEN?TEN+'|':'')+k; }
 function claveLocal(cl){ cl=String(cl||''); return (TEN && cl.indexOf(TEN+'|')===0) ? cl.slice(TEN.length+1) : cl; }
@@ -662,14 +675,14 @@ function _huellaGuardar(k){
    cae el internet, lo que guardes queda aqui en espera y se sube solo al
    reconectar, sin que la nube lo pise. */
 function _pendGet(){ try{ return JSON.parse(lsGet('__colaSync')||'[]'); }catch(e){ return []; } }
-function _pendSet(a){ try{ lsSet('__colaSync', JSON.stringify(a)); }catch(e){} }
+function _pendSet(a){lsSet('__colaSync', JSON.stringify(a));}
 function _pendAdd(k){ const a=_pendGet(); if(a.indexOf(k)<0){ a.push(k); _pendSet(a); } }
 function _pendDel(k){ _pendSet(_pendGet().filter(x=>x!==k)); }
 function _pendHas(k){ return _pendGet().indexOf(k)>=0; }
 function colaPendientes(){ return _pendGet().filter(k=>k!=='presencia').length; }
 
 const DB = {
-  get(k, def){ try{ const v = lsGet(k); return v?JSON.parse(v):def; }catch(e){ return def; } },
+  get(k, def){ try{ const v = lsGet(k); var parsed=v?JSON.parse(v):def;return k==='documentosInternos'?sgMaterialize267(parsed):parsed; }catch(e){ return def; } },
   set(k, val){
     /* MODO SOLO CONSULTA: no se deja escribir nada del negocio.
        Solo pasan las cosas internas (sesión, quién está en línea, chat). */
@@ -677,19 +690,12 @@ const DB = {
       try{ consultaAviso(); }catch(e){}
       return;
     }
-    lsSet(k, JSON.stringify(val));
-    try{
-      if(typeof CLOUD!=='undefined' && CLOUD.enabled && CLOUD.ready && SYNC_KEYS.includes(k)){
-        /* Presencia es temporal: se envia sin incluirla en los pendientes. */
-        if(k==='presencia'){ _pendDel(k); CLOUD.pushPresence(); return; }
-        /* Si la caja es de las que casi nunca cambian y quedo IDENTICA a la
-           ultima version subida, no la volvemos a mandar a la nube. */
-        if(SYNC_CASI_FIJAS.includes(k) && _huellaIgual(k)){ return; }
-        mostrarGuardando();
-        _pendAdd(k);            /* anota el pendiente ANTES de intentar subir */
-        CLOUD.flushQueue();     /* intenta subir la cola; quita lo que logre */
-      }
-    }catch(e){}
+    sgLocalCommit267({[k]:val});
+    if(typeof CLOUD!=='undefined' && CLOUD.enabled && CLOUD.ready && SYNC_KEYS.includes(k)){
+      if(k==='presencia'){CLOUD.pushPresence();return;}
+      mostrarGuardando();CLOUD.flushQueue();
+    }
+
   },
   /* Guardar una LISTA agregando o quitando algo. Compara antes y despues:
      si no cambio nada, no sube nada a la nube. Si cambio, la manda completa
@@ -818,7 +824,7 @@ const CLOUD = {
       const _antes = localStorage.getItem('hotel_'+row.clave);
       const _nuevo = JSON.stringify(row.valor);
       if(_antes === _nuevo) return;                  /* ya lo teniamos: no tocar */
-      localStorage.setItem('hotel_'+row.clave, _nuevo);
+      sgWrite267(claveLocal(row.clave), claveLocal(row.clave)==='documentosInternos'?JSON.stringify(sgCompact267(row.valor)):_nuevo);
       _vistosTipos[row.clave] = row.actualizado || '';   /* ya quedo al dia */
       _bajadas++;
     });
@@ -18727,8 +18733,8 @@ function pfTransaccion(fn){
  var originalAlert=window.alert,originalRender=render,originalMostrar=mostrarResultadoCobro;var avisos=[],pintar=false,resultados=[];
  window.alert=function(m){avisos.push(m);};render=function(){pintar=true;};mostrarResultadoCobro=function(r){resultados.push(r);};
  try{var result=fn();if(B.error)throw B.error;if(typeof diProcesarLiquidaciones262==='function')diProcesarLiquidaciones262(B);if(B.error)throw B.error;svValidarLote(B);var keys=Object.keys(B.vals),raw={};keys.forEach(function(k){raw[k]=lsGet(k);});
-  try{keys.forEach(function(k){localStorage.setItem(tenKey(k),JSON.stringify(B.vals[k]));});}catch(e){keys.forEach(function(k){try{if(raw[k]===null)localStorage.removeItem(tenKey(k));else localStorage.setItem(tenKey(k),raw[k]);}catch(_){} });throw Error('No se pudo guardar la operación completa en este equipo. No vuelvas a cobrar sin comprobar Caja.');}
-  PF_BATCH=null;keys.forEach(function(k){if(SYNC_KEYS.indexOf(k)>=0&&k!=='presencia')_pendAdd(k);});
+  sgLocalCommit267(B.vals);
+  PF_BATCH=null;
   if(keys.length){try{mostrarGuardando();if(CLOUD.enabled&&CLOUD.ready)CLOUD.flushQueue();}catch(e){}}
   window.alert=originalAlert;render=originalRender;mostrarResultadoCobro=originalMostrar;try{if(pintar)render();resultados.forEach(function(r){mostrarResultadoCobro(r);});avisos.forEach(function(m){originalAlert(m);});}catch(uiError){originalAlert('La operación ya quedó guardada. Falló la actualización de pantalla; recarga y comprueba Caja. NO repitas el cobro.');}return result;
  }catch(e){PF_BATCH=null;window.alert=originalAlert;render=originalRender;mostrarResultadoCobro=originalMostrar;throw e;}
@@ -19089,7 +19095,7 @@ async function upActualizar215(){
   var dest=new URL(location.href);dest.pathname=new URL('index.html',upBase215()).pathname;dest.searchParams.set('app_version',release.version);dest.searchParams.set('_updated',Date.now());UP215.navigate(String(dest));
  }catch(e){UP215.notice=e.message;}finally{UP215.busy=false;upPintar215();}
 }
-function upGuard215(){if(UP215.busy){alert('La app está verificando la actualización. Espera antes de iniciar una operación.');return true;}if(upBloqueo215()){alert('Debes actualizar antes de iniciar nuevas operaciones. Usa el aviso de nueva versión.');upPintar215();return true;}return false;}
+function upGuard215(){if(SG267.blocked){alert('Operaciones detenidas por recuperación incompleta. Conserva esta pestaña y descarga diagnóstico.');return true;}if(UP215.busy){alert('La app está verificando la actualización. Espera antes de iniciar una operación.');return true;}if(upBloqueo215()){alert('Debes actualizar antes de iniciar nuevas operaciones. Usa el aviso de nueva versión.');upPintar215();return true;}return false;}
 /* Guardas solo del cliente. No cambian importes, turnos ni permisos. */
 var upDBSet215=DB.set;
 DB.set=function(k,v){var business=!String(k).startsWith('__')&&['session','presencia','chat','chatLeidos','forzarCierre'].indexOf(k)<0;if(business&&upGuard215())throw Error('Actualización requerida; no se registró ningún cambio.');var before=lsGet(k),out=upDBSet215.call(this,k,v);if(SYNC_KEYS.includes(k)&&k!=='presencia'&&before!==lsGet(k)&&!_pendHas(k)){_pendAdd(k);if(CLOUD.enabled&&CLOUD.ready)CLOUD.flushQueue();}return out;};
@@ -20085,6 +20091,27 @@ diVista243=function(){var h=diVistaAnterior262.apply(this,arguments);return h.re
  var style=document.createElement('style');style.textContent='.rps263-wide{width:1200px!important;max-width:96vw!important;max-height:90vh!important;overflow:auto}.rps263-wide input[type=checkbox]{margin:0}.rps263-wide .rp-table241{font-size:12px}';document.head.appendChild(style);
 })();
 
+
+async function sgPush267(k,v){
+ if(!this.enabled||!this.ready)return false;
+ try{await this.ensureAuth();var base=JSON.parse(sgRaw267('__syncBase267')||'{}');if(!Object.prototype.hasOwnProperty.call(base,k)){sgLog267('pendiente sin base verificable',k,{name:'Error'});return false;}var expected=base[k]===null?null:JSON.parse(base[k]);var body=JSON.stringify({p_clave:claveNube(k),p_esperado:expected,p_valor:v});var url=SB_URL+'/rest/v1/rpc/hotel_guardar_lista_v267';var r=await fetch(url,{method:'POST',headers:this._h(),body:body});if(r.status===401&&this._authEnabled){await this.signIn();r=await fetch(url,{method:'POST',headers:this._h(),body:body});}if(!r.ok){sgLog267('servidor HTTP '+r.status,k,{name:'Error'});return false;}var d=await r.json();if(!d||d.ok!==true){sgLog267('conflicto de versiones',k,{name:'Error'});alert('No se subió '+k+': otro equipo cambió estos datos. Tus cambios siguen locales y pendientes. No repitas operaciones ni restaures respaldos. Descarga diagnóstico y solicita reconciliación.');return false;}base[k]=JSON.stringify(v);sgWrite267('__syncBase267',JSON.stringify(base));try{_huellaGuardar(k);mostrarGuardado();}catch(_){}return true;
+ }catch(e){sgLog267('subida pendiente',k,e);return false;}
+}
+
+/* v2.67: protección de usuarios, turno y exportación. */
+(function(){
+ function userGuard(){var me=session();if(!me||!esMaster(me.rol)||window.__consulta){alert('Solo Master puede administrar usuarios.');return false;}return true;}
+ ['addUser','guardarEdicionUsuario','deleteUser'].forEach(function(n){var f=window[n];window[n]=function(){if(!userGuard())return;try{sgCheck267();return f.apply(this,arguments);}catch(e){alert(e.message);return false;}};});
+ ['abrirTurno','cerrarTurno','logout'].forEach(function(n){var f=window[n];window[n]=function(){try{sgCheck267();var out=f.apply(this,arguments);if(n==='abrirTurno'){var me=session(),a=turnoActivo();if(me&&me.rol==='recepcion'&&a&&a.usuario===me.user)mostrarGuardado();}return out;}catch(e){alert(e.message);return false;}};});
+ // Expand document references when backing up: restored backups remain compatible with old readers.
+ var originalPush=CLOUD.push;CLOUD.push=async function(k,v){var ok;if(k==='turnos'||k==='users')ok=await sgPush267.call(this,k,v);else ok=await originalPush.apply(this,arguments);if(!ok)sgLog267('subida pendiente',k,{name:'Error'});return ok;};
+ var get=DB.get;DB.get=function(k,d){return get.apply(this,arguments);};
+ var chip=textoChipSync;textoChipSync=function(){if(SG267.blocked)return 'Revisión necesaria: recuperación incompleta';if(SG267.last)return (SG267.last.etapa==='subida pendiente'?'Pendiente de sincronizar: ':'Incidencia local: ')+SG267.last.caja;if(!CLOUD.enabled)return 'Guardado en este equipo · nube desactivada';return chip();};
+ var localCommit=sgLocalCommit267;sgLocalCommit267=function(vals){var result=localCommit(vals);if(!SG267.blocked)SG267.last=null;return result;};
+ window.optimizarDocumentos267=function(){var me=session();if(!me||!esMaster(me.rol)||window.__consulta){alert('Solo Master puede optimizar documentos.');return false;}try{sgCheck267();if(CLOUD._flushing||PF_BATCH){alert('Espera a que termine la operación o sincronización actual.');return false;}var docs=DB.get('documentosInternos',[]),compact=sgCompact267(docs),before=JSON.stringify(docs),after=JSON.stringify(compact);if(before===after){alert('No hay copias internas de logo para optimizar.');return false;}if(!confirm('Se descargará primero un respaldo de los documentos actuales. Se conservarán documentos, PDF, HTML y logos históricos. No se borran cobros. ¿Continuar?'))return false;var backup={_app:'hotel-laja-real',_version:1,_fecha:new Date().toISOString(),hotel:hotel().nombre||'',datos:{documentosInternos:docs}},blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='respaldo-documentos-antes-optimizar-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},2000);if(!confirm('¿Confirmas que el respaldo se descargó y está guardado? Si no, pulsa Cancelar.'))return false;if(JSON.stringify(DB.get('documentosInternos',[]))!==before)throw Error('Los documentos cambiaron. No se aplicó la optimización.');sgLocalCommit267({documentosInternos:docs});if(CLOUD.enabled&&CLOUD.ready)CLOUD.flushQueue();alert('Copias internas optimizadas en este equipo. Documentos conservados: '+docs.length+'. Reducción lógica aproximada: '+((before.length-after.length)*2)+' bytes. Comprueba la sincronización antes de continuar en otras PC.');return true;}catch(e){alert(e.message);return false;}};
+ window.descargarDiagnostico267=function(){var payload={version:APP_VERSION,hora:new Date().toISOString(),bloqueo:SG267.blocked,incidencias:SG267.events,pendientes:_pendGet().filter(k=>SYNC_KEYS.includes(k)),nube:{habilitada:!!CLOUD.enabled,lista:!!CLOUD.ready,enviando:!!CLOUD._flushing},nota:'No incluye credenciales ni contenido del negocio. No verifica el servidor real.'};var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='diagnostico-guardado-v267.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},2000);};
+ var originalOpen=openApp;openApp=function(){var out=originalOpen.apply(this,arguments);if(!document.getElementById('sg267-diagnostico')){var btn=document.createElement('button');btn.id='sg267-diagnostico';btn.type='button';btn.textContent='Diagnóstico de guardado';btn.title='Descargar informe técnico sin datos personales';btn.style.cssText='position:fixed;bottom:12px;right:12px;z-index:90;background:#e7eff7;color:#17344d;border:1px solid #aabfd3;padding:8px 12px;font-size:12px';btn.addEventListener('click',descargarDiagnostico267);document.body.appendChild(btn);}var me=session();if(me&&esMaster(me.rol)&&!document.getElementById('sg267-optimizacion')){var opt=document.createElement('button');opt.id='sg267-optimizacion';opt.type='button';opt.textContent='Optimizar documentos';opt.style.cssText='position:fixed;bottom:54px;right:12px;z-index:90;background:#e7eff7;color:#17344d;padding:8px 12px;font-size:12px';opt.addEventListener('click',optimizarDocumentos267);document.body.appendChild(opt);}else if(!me||!esMaster(me.rol)){var old=document.getElementById('sg267-optimizacion');if(old)old.remove();}return out;};
+})();
 </script>
 </body>
 </html>
