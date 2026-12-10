@@ -590,7 +590,7 @@ const ap216Observer=new MutationObserver(function(ms){ms.forEach(m=>{if(m.type==
 function ap216Iniciar(){ap216Observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});ap216TemaPersistido();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ap216Iniciar);else ap216Iniciar();
 
-const APP_VERSION = 'v2.67 · 10/12/2026';
+const APP_VERSION = 'v2.68 · 10/12/2026';
 
 /* ====== CONEXIÓN A LA NUBE (Supabase) ====== */
 const SB_URL = 'https://wazhhzbwmzitqlgoxjuf.supabase.co';
@@ -20110,8 +20110,105 @@ async function sgPush267(k,v){
  var localCommit=sgLocalCommit267;sgLocalCommit267=function(vals){var result=localCommit(vals);if(!SG267.blocked)SG267.last=null;return result;};
  window.optimizarDocumentos267=function(){var me=session();if(!me||!esMaster(me.rol)||window.__consulta){alert('Solo Master puede optimizar documentos.');return false;}try{sgCheck267();if(CLOUD._flushing||PF_BATCH){alert('Espera a que termine la operación o sincronización actual.');return false;}var docs=DB.get('documentosInternos',[]),compact=sgCompact267(docs),before=JSON.stringify(docs),after=JSON.stringify(compact);if(before===after){alert('No hay copias internas de logo para optimizar.');return false;}if(!confirm('Se descargará primero un respaldo de los documentos actuales. Se conservarán documentos, PDF, HTML y logos históricos. No se borran cobros. ¿Continuar?'))return false;var backup={_app:'hotel-laja-real',_version:1,_fecha:new Date().toISOString(),hotel:hotel().nombre||'',datos:{documentosInternos:docs}},blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='respaldo-documentos-antes-optimizar-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},2000);if(!confirm('¿Confirmas que el respaldo se descargó y está guardado? Si no, pulsa Cancelar.'))return false;if(JSON.stringify(DB.get('documentosInternos',[]))!==before)throw Error('Los documentos cambiaron. No se aplicó la optimización.');sgLocalCommit267({documentosInternos:docs});if(CLOUD.enabled&&CLOUD.ready)CLOUD.flushQueue();alert('Copias internas optimizadas en este equipo. Documentos conservados: '+docs.length+'. Reducción lógica aproximada: '+((before.length-after.length)*2)+' bytes. Comprueba la sincronización antes de continuar en otras PC.');return true;}catch(e){alert(e.message);return false;}};
  window.descargarDiagnostico267=function(){var payload={version:APP_VERSION,hora:new Date().toISOString(),bloqueo:SG267.blocked,incidencias:SG267.events,pendientes:_pendGet().filter(k=>SYNC_KEYS.includes(k)),nube:{habilitada:!!CLOUD.enabled,lista:!!CLOUD.ready,enviando:!!CLOUD._flushing},nota:'No incluye credenciales ni contenido del negocio. No verifica el servidor real.'};var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='diagnostico-guardado-v267.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},2000);};
- var originalOpen=openApp;openApp=function(){var out=originalOpen.apply(this,arguments);if(!document.getElementById('sg267-diagnostico')){var btn=document.createElement('button');btn.id='sg267-diagnostico';btn.type='button';btn.textContent='Diagnóstico de guardado';btn.title='Descargar informe técnico sin datos personales';btn.style.cssText='position:fixed;bottom:12px;right:12px;z-index:90;background:#e7eff7;color:#17344d;border:1px solid #aabfd3;padding:8px 12px;font-size:12px';btn.addEventListener('click',descargarDiagnostico267);document.body.appendChild(btn);}var me=session();if(me&&esMaster(me.rol)&&!document.getElementById('sg267-optimizacion')){var opt=document.createElement('button');opt.id='sg267-optimizacion';opt.type='button';opt.textContent='Optimizar documentos';opt.style.cssText='position:fixed;bottom:54px;right:12px;z-index:90;background:#e7eff7;color:#17344d;padding:8px 12px;font-size:12px';opt.addEventListener('click',optimizarDocumentos267);document.body.appendChild(opt);}else if(!me||!esMaster(me.rol)){var old=document.getElementById('sg267-optimizacion');if(old)old.remove();}return out;};
+ var originalOpen=openApp;openApp=function(){var out=originalOpen.apply(this,arguments);if(!document.getElementById('sg267-diagnostico')){var btn=document.createElement('button');btn.id='sg267-diagnostico';btn.type='button';btn.textContent='Diagnóstico de guardado';btn.title='Descargar informe técnico sin datos personales';btn.style.cssText='position:fixed;bottom:12px;right:12px;z-index:90;background:#e7eff7;color:#17344d;border:1px solid #aabfd3;padding:8px 12px;font-size:12px';btn.addEventListener('click',descargarDiagnostico267);document.body.appendChild(btn);}var me=session();if(me&&esMaster(me.rol)&&!document.getElementById('sg267-optimizacion')){var opt=document.createElement('button');opt.id='sg267-optimizacion';opt.type='button';opt.textContent='Liberar espacio seguro';opt.style.cssText='position:fixed;bottom:54px;right:12px;z-index:90;background:#e7eff7;color:#17344d;padding:8px 12px;font-size:12px';opt.addEventListener('click',optimizarDocumentos267);document.body.appendChild(opt);}else if(!me||!esMaster(me.rol)){var old=document.getElementById('sg267-optimizacion');if(old)old.remove();}return out;};
 })();
+
+/* Limpieza integrada: mismo procedimiento verificado, sin consola. */
+window.optimizarDocumentos267=async function(){
+  'use strict';
+  const informar = mensaje => { console.info(mensaje); alert(mensaje); };
+  const iguales = (a, b) => {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && iguales(a[k], b[k]));
+  };
+  let nube, listo, bloqueado, pausado = false, modificado = false;
+  let claveDocs, claveCola, originalDocs, originalCola;
+  const restaurar = (clave, valor) => {
+    if (localStorage.getItem(clave) === valor) return;
+    if (valor === null) localStorage.removeItem(clave);
+    else localStorage.setItem(clave, valor);
+    if (localStorage.getItem(clave) !== valor) throw new Error('Restauración no verificada');
+  };
+  try {
+    if (typeof APP_VERSION === 'undefined' || !String(APP_VERSION).startsWith('v2.68') ||
+        typeof sgCompact267 !== 'function' || typeof sgMaterialize267 !== 'function' ||
+        typeof tenKey !== 'function' || typeof SG267 === 'undefined' || typeof CLOUD === 'undefined') {
+      throw new Error('Esta limpieza solo es compatible con la app v2.68 entregada. No se modificó nada.');
+    }
+    if (SG267.blocked || CLOUD._flushing || (typeof PF_BATCH !== 'undefined' && PF_BATCH) ||
+        (typeof UP215 !== 'undefined' && UP215.busy)) {
+      throw new Error('Hay una operación, sincronización o recuperación en curso. No se modificó nada.');
+    }
+    if (typeof session !== 'function' || typeof esMaster !== 'function' || !session() || !esMaster(session().rol) || window.__consulta) {
+      throw new Error('Debes entrar como Master, fuera del modo consulta. No se modificó nada.');
+    }
+    claveDocs = tenKey('documentosInternos'); claveCola = tenKey('__colaSync');
+    originalDocs = localStorage.getItem(claveDocs); originalCola = localStorage.getItem(claveCola);
+    if (originalDocs === null) throw new Error('No hay documentos internos en este negocio. No se modificó nada.');
+    const documentos = JSON.parse(originalDocs), cola = originalCola === null ? [] : JSON.parse(originalCola);
+    if (!Array.isArray(documentos) || !Array.isArray(cola) || cola.some(k => typeof k !== 'string')) {
+      throw new Error('Documentos o cola tienen un formato no válido. No se modificó nada.');
+    }
+    // Expandir las referencias ya existentes antes de comparar el contenido lógico.
+    const completos = sgMaterialize267(JSON.parse(originalDocs));
+    const compactos = sgCompact267(completos), nuevoDocs = JSON.stringify(compactos);
+    const reconstruidos = sgMaterialize267(JSON.parse(nuevoDocs));
+    if (!iguales(completos, reconstruidos)) throw new Error('La reconstrucción no conserva todo el contenido. No se modificó nada.');
+    let copias = 0;
+    documentos.forEach(d => {
+      const m = d && d.modelo, h = m && m.hotel, n = m && m.snapshot && m.snapshot.negocio;
+      if (h && n && typeof h.logo === 'string' && h.logo && n.logo === h.logo) copias++;
+    });
+    const nuevaCola = JSON.stringify(cola.includes('documentosInternos') ? cola : cola.concat('documentosInternos'));
+    const ahorro = originalDocs.length - nuevoDocs.length - Math.max(0, nuevaCola.length - (originalCola || '').length);
+    if (!copias || ahorro <= 0) { informar('No hay copias de logo que permitan liberar espacio. No se modificó nada.'); return; }
+    if (!confirm('Se detectaron ' + copias + ' copias idénticas de logo. Se conservarán todos los documentos y logos históricos. Detén las operaciones en todas las PC y cierra las otras pestañas de esta app. ¿Ya lo hiciste y tienes un respaldo completo?')) return;
+    // Respaldo adicional: conserva exactamente el texto previo para recuperación técnica.
+    const respaldo = {
+      tipo: 'respaldo-tecnico-limpieza-logos-v267', fecha: new Date().toISOString(), version: APP_VERSION,
+      nota: 'No importar con Restaurar respaldo de la app. Contiene textos originales para recuperación técnica.',
+      claves: { documentos: claveDocs, cola: claveCola },
+      originales: { documentosInternos: originalDocs, colaSync: originalCola }
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'respaldo-tecnico-antes-limpieza-' + Date.now() + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (!confirm('Comprueba que se descargó el respaldo técnico y que el archivo no está vacío. ¿Confirmas que lo guardaste? Cancelar no modifica nada.')) return;
+    if (SG267.blocked || CLOUD._flushing || (typeof PF_BATCH !== 'undefined' && PF_BATCH) ||
+        (typeof UP215 !== 'undefined' && UP215.busy) || localStorage.getItem(claveDocs) !== originalDocs ||
+        localStorage.getItem(claveCola) !== originalCola) throw new Error('Los datos o el estado cambiaron. No se modificó nada; vuelve a revisar.');
+    nube = CLOUD.enabled; listo = CLOUD.ready; bloqueado = SG267.blocked;
+    CLOUD.enabled = false; CLOUD.ready = false; SG267.blocked = true; pausado = true;
+    // Paso síncrono: primero reducir la caja pesada, luego registrar el pendiente.
+    // No crea primero un registro adicional que podría fallar por falta de espacio.
+    modificado = true;
+    localStorage.setItem(claveDocs, nuevoDocs);
+    if (localStorage.getItem(claveDocs) !== nuevoDocs) throw new Error('No se verificó la escritura de documentos');
+    localStorage.setItem(claveCola, nuevaCola);
+    if (localStorage.getItem(claveCola) !== nuevaCola) throw new Error('No se verificó la cola');
+    if (!iguales(completos, sgMaterialize267(JSON.parse(localStorage.getItem(claveDocs))))) throw new Error('Falló la comprobación final de contenido');
+    SG267.blocked = bloqueado; SG267.last = null; CLOUD.enabled = nube; CLOUD.ready = listo; pausado = false;
+    informar('Limpieza verificada: ' + copias + ' copias idénticas retiradas; ' + documentos.length + ' documentos completos conservados. Reducción neta: ' + ahorro.toLocaleString('es') + ' caracteres (no es una medición exacta de cuota). Documentos internos quedan pendientes de sincronizar. Antes de operar en otras PC, confirma su sincronización. Después prueba crear el usuario una sola vez.');
+  } catch (e) {
+    let recuperado = true;
+    if (modificado) {
+      try { restaurar(claveDocs, originalDocs); restaurar(claveCola, originalCola); }
+      catch (_) {
+        recuperado = false;
+        SG267.blocked = true;
+        SG267.recover.documentosInternos = originalDocs;
+        SG267.recover.__colaSync = originalCola;
+      }
+    }
+    if (pausado && recuperado) { SG267.blocked = bloqueado; CLOUD.enabled = nube; CLOUD.ready = listo; }
+    informar(recuperado ? 'Limpieza no aplicada: ' + e.message + (modificado ? '. Se restauró y verificó el estado anterior.' : '') :
+      'La recuperación quedó incompleta. No cierres ni recargues esta pestaña y no operes. Conserva el respaldo técnico y solicita recuperación. La app queda bloqueada y la nube pausada.');
+  }
+
+};
 </script>
 </body>
 </html>
