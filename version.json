@@ -1,10 +1,10 @@
 {
-  "version": "2.91",
+  "version": "2.92",
   "obligatoria": true,
-  "sha256": "abede3e38a6fea63aa02895fa1038726336a2da347a44def95ae667c00b4434a",
+  "sha256": "3b8ebcac59fee8814c8f515566c1822457497069c9ccc9efc42cf3a377407a9a",
   "archivos": {
-    "hotel-app-v291.js": "a7d21e806f691b3a007c059643810f214f43d4a3ca327b678b62c3e60e4cb54a",
-    "hotel-storage-v291.js": "ec19c8c80411ffa21f8945582a8ccf3f134aa81c82df67a6db81292dbe83c035",
-    "index.html": "abede3e38a6fea63aa02895fa1038726336a2da347a44def95ae667c00b4434a"
+    "hotel-storage-v292.js": "bba2d1f758473d7bf450655696f87b4dd80481c0ed417370e8769a9680784925",
+    "hotel-app-v292.js": "54e7f5439e1756a92786222e952be34b139cb5ddcf34053037c67ad57dfb7a6b",
+    "index.html": "3b8ebcac59fee8814c8f515566c1822457497069c9ccc9efc42cf3a377407a9a"
   }
 }
