@@ -20181,7 +20181,7 @@ function cx288Empty(e){return !!e&&e.abiertaEnCero288===true&&Number(e.montoUsd)
 var cx288Paid=cxcPagada;cxcPagada=function(e){if(cx288Empty(e))return false;return cx288Paid(e);};
 var cx288Overdue=cxcVencida;cxcVencida=function(e){return cx288Empty(e)?false:cx288Overdue(e);};
 var cx288New=cxcNuevaModal;
-cxcNuevaModal=function(id){if(!id&&!cx288CanCreate()){alert('No tienes permiso para crear una CXC.');return;}var v=cx288New.apply(this,arguments);if(!id){var input=document.getElementById('cxc-monto');if(input){input.value='0';var note=document.createElement('p');note.textContent='Puedes abrir esta cuenta en 0 y después enviarle una habitación desde Cobrar → Enviar a CXC. El huésped no cambia; esta persona o empresa será quien debe. No se registra un cobro.';input.parentElement.appendChild(note);}}return v;};
+cxcNuevaModal=function(id){if(!id&&!cx288CanCreate()){alert('No tienes permiso para crear una CXC.');return;}var v=cx288New.apply(this,arguments);if(!id){var input=document.getElementById('cxc-monto');if(input){input.value='0';}}return v;};
 var cx288Save=cxcGuardar;
 cxcGuardar=function(){try{
  if(!cx288CanCreate())throw Error('No tienes permiso para guardar una CXC.');
