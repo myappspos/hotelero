@@ -380,6 +380,45 @@ html[data-ap216] .content>.section-title,html[data-ap216] .floor h3,html[data-ap
 }
 @media print {html[data-ap216]{--bg:#fff!important;--card:#fff!important;--azul:#0d3b66!important;--azul2:#1b6ca8!important;--fondo:#fff!important;--topbarA:#0d3b66!important;--topbarB:#0d3b66!important}html[data-ap216] body{background:#fff!important;color:#111!important}.ap216-box{display:none!important}}
 </style>
+<style id="estilo-futurista298">
+/* [v2.99] Estilo Futurista: opcional, lo activa el Master. Todo sale de las variables --ap-*; solo pantalla. */
+.fx-prog,.fx-hoy,.fx-anillo{display:none}
+@media screen {
+html[data-estilo="futurista"][data-ap216] body{background-image:radial-gradient(1200px 500px at 85% -10%,var(--fx-glow),transparent 60%),radial-gradient(900px 400px at -10% 110%,var(--fx-glow2),transparent 60%);background-attachment:fixed}
+html[data-estilo="futurista"][data-ap216] .topbar{border-bottom:1px solid var(--ap-borde);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,var(--ap-sombra)}
+html[data-estilo="futurista"][data-ap216] .topbar .brand{letter-spacing:.4px;font-weight:600}
+html[data-estilo="futurista"][data-ap216] .rooms{gap:12px}
+html[data-estilo="futurista"][data-ap216] .floor h3{font-weight:500;letter-spacing:.6px;font-size:13px;opacity:.85}
+html[data-estilo="futurista"][data-ap216] .room{--fx-c:var(--gris);background:var(--ap-panel)!important;color:var(--ap-texto)!important;border:1px solid var(--ap-borde);border-radius:var(--ap-radio);box-shadow:inset 0 3px 0 var(--fx-c),var(--ap-sombra);padding:14px 8px 16px;min-height:92px}
+html[data-estilo="futurista"][data-ap216] .room.e-libre{--fx-c:var(--verde)}
+html[data-estilo="futurista"][data-ap216] .room.e-ocupada{--fx-c:var(--rojo)}
+html[data-estilo="futurista"][data-ap216] .room.e-sucia{--fx-c:var(--naranja)}
+html[data-estilo="futurista"][data-ap216] .room.e-limpieza{--fx-c:var(--azul2)}
+html[data-estilo="futurista"][data-ap216] .room.e-mantenimiento{--fx-c:var(--gris)}
+html[data-estilo="futurista"][data-ap216] .room:hover{transform:translateY(-3px);box-shadow:inset 0 3px 0 var(--fx-c),0 0 0 1px var(--fx-c),var(--ap-sombra)}
+html[data-estilo="futurista"][data-ap216] .room .num{font-weight:200;font-size:26px;letter-spacing:1px;color:var(--ap-texto)!important}
+html[data-estilo="futurista"][data-ap216] .room .st{color:var(--ap-texto)!important;opacity:.85}
+html[data-estilo="futurista"][data-ap216] .room .dot{background:var(--fx-c)!important;box-shadow:0 0 8px var(--fx-c)}
+html[data-estilo="futurista"][data-ap216] .room .fx-prog{display:block;position:absolute;left:10px;right:10px;bottom:7px;height:3px;border-radius:2px;background:rgba(127,127,127,.28)}
+html[data-estilo="futurista"][data-ap216] .room .fx-prog::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:2px;background:var(--fx-c)}
+html[data-estilo="futurista"][data-ap216] .room .fx-hoy{display:block;position:absolute;top:9px;left:9px;font-size:11px;line-height:1;color:var(--ap-fx-hoy);font-weight:400}
+html[data-estilo="futurista"][data-ap216] .room .badge-unida{bottom:-8px;z-index:2}
+html[data-estilo="futurista"][data-ap216] .fx-anillo{display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;flex:0 0 auto;align-self:center;background:radial-gradient(closest-side,var(--ap-panel) 76%,transparent 78%),conic-gradient(var(--rojo) calc(var(--p)*1%),rgba(127,127,127,.25) 0);color:var(--ap-texto)}
+html[data-estilo="futurista"][data-ap216] .fx-anillo b{font-size:12px;font-weight:300;line-height:1}
+html[data-estilo="futurista"][data-ap216] .fx-anillo span{display:none}
+html[data-estilo="futurista"][data-ap216] .stat,html[data-estilo="futurista"][data-ap216] .modal,html[data-estilo="futurista"][data-ap216] .login-card,html[data-estilo="futurista"][data-ap216] .task,html[data-estilo="futurista"][data-ap216] .users-table,html[data-estilo="futurista"][data-ap216] .ap216-box{border:1px solid var(--ap-borde);border-radius:var(--ap-radio);box-shadow:var(--ap-sombra)}
+html[data-estilo="futurista"][data-ap216] .stat .n{font-weight:300}
+html[data-estilo="futurista"][data-ap216] .tab{background:transparent!important;color:var(--ap-texto)!important;border:1px solid var(--ap-borde);border-radius:var(--ap-radio);font-weight:500}
+html[data-estilo="futurista"][data-ap216] .tab.active{background:var(--ap-boton)!important;color:var(--ap-boton-texto)!important;border-color:var(--ap-boton)}
+html[data-estilo="futurista"][data-ap216] button:not(.bell):not(#btn-subir):not(.room){letter-spacing:.2px}
+html[data-estilo="futurista"][data-ap216] table th{font-weight:500;letter-spacing:.3px;border-bottom:1px solid var(--ap-borde)}
+html[data-estilo="futurista"][data-ap216] table td{border-color:var(--ap-borde)}
+}
+@media (prefers-reduced-motion:reduce){html[data-estilo="futurista"] .room{transition:none}}
+</style>
+<style id="hk-chip298">
+@media screen{html[data-ap216] .hk-chip298:not(.act){background:var(--ap-panel2)!important;color:var(--ap-texto)!important}}
+</style>
 <style id="contraste-local217">
 @media screen {
 html[data-ap216] [data-ap217-ink="dark"]{color:#111111!important}
@@ -479,15 +518,15 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.23 · 02/12/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v2.99.3 · 16/12/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
   <div class="modal" id="modal"></div>
 </div>
 
-<!-- const APP_VERSION = 'v2.94 · 14/12/2026'; -->
-<script src="hotel-storage-v294.js"></script>
+<!-- const APP_VERSION = 'v2.99.3 · 16/12/2026'; -->
+<script src="hotel-storage-v2993.js"></script>
 
 
 </body>
