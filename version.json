@@ -1,11 +1,11 @@
 {
-  "version": "v3.0.25 · 21/12/2026",
+  "version": "v3.0.32 · 23/12/2026",
   "obligatoria": false,
   "archivos": {
-    "hotel-app-v325.js": "9f001f3a0566e71724cd020cbe649a6fcebc2d2e79b09ab00a2209c813821ef2",
-    "hotel-storage-v325.js": "622bdb573250e4475b30ba51c55db6dfdbaa33a841616eb3fd7f6c8ed24f041a",
-    "index.html": "ad487abc8bc8fe7f95318cc0fc05e4b58096fcc6bb4c9aeda1e0790f599bc9eb"
+    "hotel-app-v332.js": "24080ba927ca449975669a9a703ea42a923994bbe37def7bf8851e1f0570d141",
+    "hotel-storage-v332.js": "af972ba81e2c4aaf267ea1285218a6cbe7b82c5aa02c1e25599102a0bc729496",
+    "index.html": "cdeadd2c8360a36f13e555ad71e2296aea90eb1735c0282837a08781e239238e"
   },
   "carpeta_lector": true,
-  "sha256": "ad487abc8bc8fe7f95318cc0fc05e4b58096fcc6bb4c9aeda1e0790f599bc9eb"
+  "sha256": "cdeadd2c8360a36f13e555ad71e2296aea90eb1735c0282837a08781e239238e"
 }
