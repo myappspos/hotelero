@@ -126,7 +126,7 @@ input[type=text]:not(.puedeMinus):not(.puede-minus), textarea:not(.puedeMinus):n
 #guardado-chip.ver{display:inline-flex;}
 #guardado-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--verde);}
 /* Chip de version: se ve siempre, abajo a la izquierda, para saber que version tiene el equipo */
-#ver-chip{position:fixed;left:18px;bottom:52px;background:#f3f6fb;border:1px solid #dbe3ef;color:#55637a;border-radius:999px;padding:4px 11px;font-size:11.5px;z-index:40;cursor:pointer;user-select:none;}
+#ver-chip{position:fixed;right:18px;left:auto;bottom:18px;background:#f3f6fb;border:1px solid #dbe3ef;color:#55637a;border-radius:999px;padding:4px 11px;font-size:11.5px;z-index:40;cursor:pointer;user-select:none;}
 #ver-chip:hover{background:#e8eff9;color:#2a4a73;}
 @media print{#ver-chip{display:none;}}
 #guardado-chip.busy .dot{background:var(--naranja);animation:gpulse 1s infinite;}
@@ -522,15 +522,15 @@ body.consulta .topbar{top:38px}
 <!-- Chip: estado de guardado en la nube -->
 <div id="guardado-chip"><span class="dot"></span><span id="guardado-txt">Guardado</span></div>
 <!-- Chip: version de la app (para saber que version tiene cada equipo) -->
-<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v3.0.43 · 29/12/2026</span></div>
+<div id="ver-chip" onclick="verVersionModal()" title="Toca para ver la versión de la app">🏷️ <span id="ver-txt">v3.0.45 · 29/12/2026</span></div>
 
 <!-- ===== MODAL ===== -->
 <div class="modal-bg" id="modal-bg">
   <div class="modal" id="modal"></div>
 </div>
 
-<!-- const APP_VERSION = 'v3.0.43 · 29/12/2026'; -->
-<script src="hotel-storage-v343.js"></script>
+<!-- const APP_VERSION = 'v3.0.45 · 29/12/2026'; -->
+<script src="hotel-storage-v345.js"></script>
 
 
 </body>
